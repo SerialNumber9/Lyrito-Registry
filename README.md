@@ -33,13 +33,17 @@
 
 1. 从 [来源列表](catalog.py) 中的 GitHub 仓库读取归档，将每个工具固定到具体提交。采集过程不执行工具代码。
 2. 检查许可、清单、附带文件和风险规则，按名称、内容摘要和正文相似度去重，排除已撤回版本。
-3. 测试通过后一起发布 [安装目录](upstream.json) 和 [卡片预览](cards.json)。失败时保留上一版。
+3. 测试通过后上传候选目录供人工复核。定时任务无发布权限。
+
+### 本地审核与签名
+
+先执行 `git pull --ff-only`，核对 catalog.py 的 PINS、仓库归属、许可和候选文件的全部差异。确认后更新 [安装目录](upstream.json) 和 [卡片预览](cards.json)，在可信环境安装 cryptography，运行 `python -I sign_sources.py` 和 `python -m unittest test_sources test_catalog`。将来源变更、目录、预览和 [签名清单](sources.json) 一起提交。清单有效期 180 天，到期前重新审核签名，目录任何变更均需重新签名。私钥仅保存在本机 `%LOCALAPPDATA%\Lyrito-Keys\sources.pem`，禁止上传或交给 Actions。
 4. Lyrito 打包时获取最新目录，首次启动即可离线浏览。之后客户端在启动时检查更新，成功后六小时内不重复请求。
 
 ## 来源核验
 
 - **来源已核对** 表示采集时核对了 GitHub 仓库和所有者的数字 ID。目录记录具体提交、目录路径和文件指纹。仓库转移或同名重建会暂停本次发布，等待复核。
-- **官方仓库** 还需 Lyrito 人工确认组织归属，并在客户端和目录中逐仓库批准。目前包括 [GitHub MCP Server](https://github.com/github/github-mcp-server)、[Anthropic Skills](https://github.com/anthropics/skills) 和 [Microsoft Skills](https://github.com/microsoft/skills)。
+- **官方仓库** 还需 Lyrito 人工确认组织归属，并在 Registry 中逐仓库批准。目前包括 [GitHub MCP Server](https://github.com/github/github-mcp-server)、[Anthropic Skills](https://github.com/anthropics/skills) 和 [Microsoft Skills](https://github.com/microsoft/skills)。
 - **来源未核实** 表示核验信息缺失或不匹配。来源标记依赖 Lyrito 目录，不能证明个人作者身份或保证运行安全。发布者签名、版本撤回和安全扫描独立生效。
 
 ## 安全公告

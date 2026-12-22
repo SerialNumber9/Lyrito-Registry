@@ -118,7 +118,7 @@ def candidate(repo, meta, files, path):
         fmt = "skill_md"
     elif main == "plugin.json":
         obj = json.loads(body)
-        if repo != SOURCES[0] or folder != "agent-plugin" or set(obj) - {
+        if repo != "github/github-mcp-server" or folder != "agent-plugin" or set(obj) - {
             "$schema", "name", "description", "author", "homepage", "repository",
             "license", "keywords", "version"
         }:
