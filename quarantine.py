@@ -6,6 +6,7 @@ import re
 import subprocess
 import sys
 from pathlib import Path
+from concurrent.futures import ThreadPoolExecutor
 
 DOMAIN = b"lyrito-quarantine-v1\n"
 REASONS = {"content", "identity", "remote", "advisory"}
@@ -36,7 +37,7 @@ def scan():
     from catalog import verify_source, PACKAGES, PINS
     from monitor import check
     flags, gaps, observations = {}, [], {}
-    groups = {}
+    groups, remotes = {}, {}
     for tool in read("upstream.json"):
         url = tool["repo_url"]
         repo = "/".join(url.split("/")[3:5])
@@ -46,6 +47,8 @@ def scan():
         groups.setdefault(repo, set()).add(digest)
         if digest != tool["provenance"]["sha256"] or content_bad(tool):
             flags[digest] = "content"
+        elif tool["format_type"] in ("mcp_json", "agent_plugin_v1"):
+            remotes[digest] = tool
     if set().union(*groups.values()) != set(PACKAGES.values()):
         raise ValueError("Incomplete catalog")
     for repo, hashes in groups.items():
@@ -69,19 +72,45 @@ def scan():
                     flags.update(dict.fromkeys(matches, "advisory"))
         except (KeyError, ValueError, subprocess.SubprocessError):
             gaps.extend(hashes)
-    for name, rule in read("app/registry/mcp.json").items():
-        digest = rule["source"]["sha256"]
-        if digest not in PACKAGES.values():
+    baselines = read("mcp-baselines.json")
+    mcp = {}
+    jobs = {}
+    for digest, tool in remotes.items():
+        if digest in flags:
             continue
-        server = json.loads(rule["files"]["mcp.json"])["mcpServers"][name]
-        baseline = read("mcp-baselines.json").get(digest)
-        result = check(server, {"baseline": baseline})
-        observations[name] = result
-        if result["status"] == "changed" and baseline:
-            flags.setdefault(digest, "remote")
+        raw = tool["manifest_content"] if tool["format_type"] == "mcp_json" else tool["extra_files"].get("mcp.json")
+        # Catalog admits exactly one server per version. Never silently check a subset.
+        try:
+            server, = json.loads(raw)["mcpServers"].values()
+        except (KeyError, ValueError, TypeError, AttributeError):
+            gaps.append(digest)
+            continue
+        jobs[digest] = server
+
+    def review(digest):
+        return check(jobs[digest], {"baseline": baselines.get(digest)})
+
+    with ThreadPoolExecutor(max_workers=6) as pool:
+        results = list(pool.map(review, jobs))
+    for digest, result in zip(jobs, results):
+        observations[digest] = result
+        mcp[digest] = {k: result[k] for k in ("status", "checked")}
+        if result["status"] == "changed" and baselines.get(digest):
+            flags[digest] = "remote"
         elif result["status"] != "stable":
             gaps.append(digest)
-    return dict(flags=flags, gaps=sorted(set(gaps)), observations=observations)
+    return dict(flags=flags, gaps=sorted(set(gaps)), observations=observations, mcp=mcp)
+
+
+def sign_status(rows, allowed, key):
+    from datetime import datetime
+    for digest, row in rows.items():
+        if (digest not in allowed or set(row) != {"status", "checked"}
+                or row["status"] not in ("stable", "changed", "pending", "login", "unavailable")
+                or not datetime.fromisoformat(row["checked"]).tzinfo):
+            raise ValueError("Invalid MCP status")
+    payload = json.dumps(rows, sort_keys=True)
+    return dict(payload=payload, signature=key.sign(b"lyrito-mcp-status-v1\n" + payload.encode()).hex())
 
 
 def update(old, report, allowed, release, key):
@@ -120,3 +149,5 @@ if __name__ == "__main__":
         result = update(read(path) if path.exists() else None, read("report.json"),
                         set(read("packages.json").values()), os.getenv("RELEASE_DIGEST"), key)
         path.write_text(json.dumps(result) + "\n")
+        status = sign_status(read("report.json")["mcp"], set(read("packages.json").values()), key)
+        Path("mcp-status.json").write_text(json.dumps(status) + "\n")

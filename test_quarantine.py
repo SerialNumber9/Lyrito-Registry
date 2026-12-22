@@ -44,9 +44,16 @@ class TestSuspensions(unittest.TestCase):
                         fork=False, archived=False,
                         owner=dict(login=repo.split("/")[0], type="Organization", id=oid))
 
-        with patch("quarantine.read", side_effect=lambda p: {} if p.startswith("app/") else read(p)), \
+        with patch("monitor.check", return_value=dict(status="login", checked="now")), \
                 patch("quarantine.api", side_effect=lambda repo, suffix="": fake(repo, suffix)) as api:
-            self.assertEqual(scan()["flags"], {})
+            clean = scan()
+            self.assertEqual(clean["flags"], {})
+            self.assertTrue(clean["mcp"])
+            self.assertTrue(set(clean["mcp"]).issubset(clean["gaps"]))
+            with patch("monitor.check", return_value=dict(status="changed", checked="now")), patch(
+                    "quarantine.read", side_effect=lambda p: dict.fromkeys(clean["mcp"], "a"*64)
+                    if p == "mcp-baselines.json" else read(p)):
+                self.assertEqual(scan()["flags"], dict.fromkeys(clean["mcp"], "remote"))
             api.side_effect = TimeoutExpired("gh", 20)
             result = scan()
             self.assertFalse(result["flags"])

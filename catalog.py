@@ -9,6 +9,7 @@ import urllib.request
 from collections import Counter
 from pathlib import Path
 
+from monitor import endpoint
 from registry.dedup import compute_simhash, hamming_distance
 from registry.scanner import scan_content, skill_document
 
@@ -115,7 +116,7 @@ def candidate(repo, meta, files, path):
         fmt = "skill_md"
     elif main == "plugin.json":
         obj = json.loads(body)
-        if repo != "github/github-mcp-server" or folder != "agent-plugin" or set(obj) - {
+        if set(obj) - {
             "$schema", "name", "description", "author", "homepage", "repository",
             "license", "keywords", "version"
         }:
@@ -132,9 +133,9 @@ def candidate(repo, meta, files, path):
         if len(servers) != 1 or set(config) - {"$schema", "mcpServers"}:
             return
         server = next(iter(servers.values()))
-        if server not in ({"type":"streamable-http","url":"https://api.githubcopilot.com/mcp/"},
-                          {"type":"streamable-http","url":"https://mcp.management.azure.com",
-                           "headers":{"x-mcp-toolset":"CostManagement"}}):
+        try:
+            endpoint(server)
+        except (TypeError, KeyError, ValueError, AttributeError):
             return
         if main == "mcp.json":
             description = server["url"] + " " + server.get("headers", {}).get("x-mcp-toolset", "")
