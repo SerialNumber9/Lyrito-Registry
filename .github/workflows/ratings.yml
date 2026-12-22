@@ -1,0 +1,32 @@
+name: Public ratings
+on:
+  discussion_comment:
+    types: [created, edited, deleted]
+  workflow_dispatch:
+  schedule:
+    - cron: '25 */6 * * *'
+permissions:
+  contents: write
+  discussions: read
+concurrency: public-ratings
+jobs:
+  aggregate:
+    if: github.event_name != 'discussion_comment' || github.event.discussion.number == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - run: python3 -m unittest test_reviews
+      - run: python3 reviews.py
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - run: |
+          git add ratings.json
+          git diff --cached --quiet && exit 0
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'Refresh public ratings'
+          git pull --rebase origin main
+          git push origin HEAD:main
