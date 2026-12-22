@@ -24,6 +24,12 @@
 
 Each desktop build downloads an offline snapshot. The app checks on startup and caches successful updates for six hours.
 
+## Repository checks
+
+- **Source checked** means the collector matched GitHub repository and owner IDs. Each entry records a commit, path and content digest. A transfer or replacement stops publication pending review.
+- **Official repository** additionally requires manual organization review and approval of the exact repository in both the client and registry. Current approvals cover [GitHub MCP Server](https://github.com/github/github-mcp-server), [Anthropic Skills](https://github.com/anthropics/skills) and [Microsoft Skills](https://github.com/microsoft/skills).
+- **Source unverified** means evidence is missing or inconsistent. These labels rely on the Lyrito catalog and cannot establish individual authorship or guarantee runtime safety. Signature requirements, withdrawals and scans apply independently.
+
 ## Security
 
 Static checks cannot guarantee runtime safety. Maintainers append affected SHA-256 digests to [withdrawals.json](withdrawals.json), increment the version and sign [feed.json](public/feed.json) offline. Actions verifies the signature before deploying to Pages. Clients pin the public key. See [SECURITY.md](SECURITY.md).

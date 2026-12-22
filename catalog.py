@@ -13,8 +13,26 @@ from registry.dedup import compute_simhash, hamming_distance
 from registry.scanner import scan_content
 
 ROOT = Path(__file__).resolve().parent
-SOURCES = ("github/github-mcp-server", "kepano/obsidian-skills", "anthropics/skills",
-           "mattpocock/skills", "microsoft/skills")
+# Reviewed repository ID, owner ID and official organization approval.
+PINS = {
+    "github/github-mcp-server": (942771284, 9919, True),
+    "obsidianmd/obsidian-skills": (1126947080, 65011256, False),
+    "anthropics/skills": (1061953414, 76263028, True),
+    "mattpocock/skills": (1148788086, 28293365, False),
+    "microsoft/skills": (1135891523, 6154722, True),
+}
+SOURCES = tuple(PINS)
+
+
+def verify_source(repo, info):
+    rid, oid, official = PINS[repo]
+    if (info["full_name"] != repo or info["id"] != rid or info["owner"]["id"] != oid
+            or info["owner"]["login"] != repo.split("/")[0]
+            or official and info["owner"]["type"] != "Organization"
+            or info["fork"] or info["archived"]):
+        raise ValueError(f"Review repository identity: {repo}")
+
+
 BLOCK = re.compile(r"[\0\u202a-\u202e\u2066-\u2069]|(?:github_pat_|ghp_|sk-)[\w-]{24,}|"
                    r"-----BEGIN [\w ]*PRIVATE KEY-----|(?:curl|wget).{0,160}\|\s*(?:ba)?sh\b|"
                    r"ignore (?:all )?(?:prior|previous) instructions|powershell.{0,80}-enc", re.I)
@@ -24,14 +42,16 @@ def fetch(repo):
     def api(path):
         return json.loads(subprocess.check_output(["gh", "api", "repos/" + repo + path]))
     info = api("")
-    if info["fork"] or info["archived"]:
-        raise ValueError(repo)
+    verify_source(repo, info)
     commit = api("/commits/HEAD")
     sha = commit["sha"]
+    if not re.fullmatch("[0-9a-f]{40}", sha):
+        raise ValueError(repo)
     with urllib.request.urlopen(f"https://codeload.github.com/{repo}/tar.gz/{sha}", timeout=120) as r:
         data = r.read(128_000_001)
     if len(data) > 128_000_000:
         raise ValueError("Archive too large")
+    verify_source(repo, api(""))
     return (sha, commit["commit"]["committer"]["date"], info["stargazers_count"]), io.BytesIO(data)
 
 
@@ -170,6 +190,9 @@ def build():
                 continue
             seen.update(keys)
             hashes.append(fingerprint)
+            rid, oid, official = PINS[repo]
+            tool["provenance"] = dict(repository_id=rid, owner_id=oid, official=official,
+                                      url=tool["repo_url"], sha256=digest)
             tools.append(tool)
             counts[tool["format_type"]] += 1
             card = {k:v for k,v in tool.items() if k not in ("manifest_content","extra_files")}

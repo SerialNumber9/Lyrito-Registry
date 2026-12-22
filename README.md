@@ -36,6 +36,12 @@
 3. 测试通过后一起发布 [安装目录](upstream.json) 和 [卡片预览](cards.json)。失败时保留上一版。
 4. Lyrito 打包时获取最新目录，首次启动即可离线浏览。之后客户端在启动时检查更新，成功后六小时内不重复请求。
 
+## 来源核验
+
+- **来源已核对** 表示采集时核对了 GitHub 仓库和所有者的数字 ID。目录记录具体提交、目录路径和文件指纹。仓库转移或同名重建会暂停本次发布，等待复核。
+- **官方仓库** 还需 Lyrito 人工确认组织归属，并在客户端和目录中逐仓库批准。目前包括 [GitHub MCP Server](https://github.com/github/github-mcp-server)、[Anthropic Skills](https://github.com/anthropics/skills) 和 [Microsoft Skills](https://github.com/microsoft/skills)。
+- **来源未核实** 表示核验信息缺失或不匹配。来源标记依赖 Lyrito 目录，不能证明个人作者身份或保证运行安全。发布者签名、版本撤回和安全扫描独立生效。
+
 ## 安全公告
 
 静态检查无法保证运行时安全，尤其是远程 MCP 服务。确认风险后，维护者在本仓库发布漏洞通告，按版本指纹撤回受影响的工具。详见[安全政策](SECURITY.md)。
