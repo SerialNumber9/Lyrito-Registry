@@ -20,7 +20,7 @@
 
 ## Daily updates
 
-[GitHub Actions](https://github.com/SerialNumber9/Lyrito-Registry/actions/workflows/ingest-registry.yml) runs at 22:00 UTC (06:00 Beijing time the next day), subject to queue delays. It pins [upstream sources](catalog.py) to commits, checks licenses and files without running tool code, removes duplicates and excludes withdrawn versions. Tests must pass before publishing [packages](upstream.json) and [preview cards](cards.json) together.
+[GitHub Actions](https://github.com/SerialNumber9/Lyrito-Registry/actions/workflows/ingest-registry.yml) runs at 22:00 UTC+0, subject to queue delays. It pins [upstream sources](catalog.py) to commits, checks licenses and files without running tool code, removes duplicates and excludes withdrawn versions. Tests must pass before publishing [packages](upstream.json) and [preview cards](cards.json) together.
 
 Each desktop build downloads an offline snapshot. The app checks on startup and caches successful updates for six hours.
 

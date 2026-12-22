@@ -29,7 +29,7 @@
 
 ## 目录如何更新
 
-[采集任务](https://github.com/SerialNumber9/Lyrito-Registry/actions/workflows/ingest-registry.yml) 计划每天北京时间 **06:00** 运行，实际开始时间受 GitHub 排队影响。
+[采集任务](https://github.com/SerialNumber9/Lyrito-Registry/actions/workflows/ingest-registry.yml) 计划每天 **22:00（UTC+0）** 运行，实际开始时间受 GitHub 排队影响。
 
 1. 从 [来源列表](catalog.py) 中的 GitHub 仓库读取归档，将每个工具固定到具体提交。采集过程不执行工具代码。
 2. 检查许可、清单、附带文件和风险规则，按名称、内容摘要和正文相似度去重，排除已撤回版本。
