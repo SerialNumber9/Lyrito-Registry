@@ -21,12 +21,21 @@ def reviewed():
     tools = json.loads(data)
     if not tools:
         raise ValueError("Empty snapshot")
+    packages = json.loads((ROOT / "packages.json").read_bytes())
+    revoked = set(json.loads((ROOT / "withdrawals.json").read_bytes())["revoked"])
+    if not isinstance(packages, dict) or len(packages) != len(tools) or set(packages) != {t["repo_url"] for t in tools}:
+        raise ValueError("Package list mismatch")
     for tool in tools:
         p = tool["provenance"]
+        combined = tool["manifest_content"] + "".join(
+            f"\n--- FILE: {k} ---\n{v}" for k, v in sorted(tool["extra_files"].items()))
+        digest = hashlib.sha256(combined.encode()).hexdigest()
+        if digest in revoked or digest != p["sha256"] or packages[tool["repo_url"]] != digest:
+            raise ValueError("Unapproved package version")
         repo = "/".join(tool["repo_url"].split("/")[3:5])
         if p["url"] != tool["repo_url"] or pins[repo] != (p["repository_id"], p["owner_id"], p["official"]):
             raise ValueError("Unapproved source")
-    return dict(repositories=pins, sha256=hashlib.sha256(data.encode()).hexdigest())
+    return dict(repositories=pins, packages=packages, sha256=hashlib.sha256(data.encode()).hexdigest())
 
 
 def sign():

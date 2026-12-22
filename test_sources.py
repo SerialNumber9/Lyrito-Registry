@@ -18,3 +18,22 @@ class SourceTests(unittest.TestCase):
         self.assertGreater(policy.pop("version"), 0)
         self.assertGreater(policy.pop("expires"), time.time())
         self.assertEqual(policy, json.loads(json.dumps(reviewed())))
+
+    def test_reject_unapproved_changes(self):
+        from tempfile import TemporaryDirectory
+        from pathlib import Path
+        from unittest.mock import patch
+        with TemporaryDirectory() as d, patch("sign_sources.ROOT", Path(d)):
+            for name in ("catalog.py", "withdrawals.json", "packages.json"):
+                (Path(d) / name).write_bytes((ROOT / name).read_bytes())
+            for change in ("content", "identity", "missing"):
+                tools = json.loads((ROOT / "upstream.json").read_bytes())
+                if change == "content":
+                    tools[0]["manifest_content"] += "changed"
+                elif change == "identity":
+                    tools[0]["provenance"]["repository_id"] += 1
+                else:
+                    tools.pop()
+                (Path(d) / "upstream.json").write_text(json.dumps(tools), encoding="utf8")
+                with self.subTest(change=change), self.assertRaises(ValueError):
+                    reviewed()

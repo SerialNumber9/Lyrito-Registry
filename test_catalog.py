@@ -7,33 +7,27 @@ from registry.agents import audit_contents
 
 
 class CatalogTest(unittest.TestCase):
-    def test_exa_requires_reviewed_search(self):
-        repo = "exa-labs/exa-mcp-server"
-        digest = "cf0bc7fd15526b6458cc5f9a42164e88ec1e07ad1837bf40388b639608d4ffdc"
-        self.assertTrue(catalog.reviewed_package(repo, "search", digest))
-        self.assertFalse(catalog.reviewed_package(repo, "search", "0" * 64))
-        self.assertFalse(catalog.reviewed_package(repo, "exa-agent", digest))
-
-    def test_superpowers_requires_reviewed_content(self):
-        repo = "obra/superpowers"
-        for slug, digest in catalog.SUPERPOWERS.items():
-            self.assertTrue(catalog.reviewed_package(repo, slug, digest))
-            self.assertFalse(catalog.reviewed_package(repo, slug, "0" * 64))
-            self.assertFalse(catalog.reviewed_package(repo, "using-superpowers", digest))
+    def test_exact_version(self):
+        url, digest = next(iter(catalog.PACKAGES.items()))
+        self.assertTrue(catalog.reviewed_package(url, digest))
+        self.assertFalse(catalog.reviewed_package(url, "0" * 64))
+        self.assertFalse(catalog.reviewed_package(url + "/other", digest))
+        self.assertFalse(catalog.reviewed_package(url.replace("/tree/", "/tree/0"), digest))
 
     def test_identity_changes_require_review(self):
         repo = "github/github-mcp-server"
         rid, oid, _ = catalog.PINS[repo]
         owner = dict(login="github", id=oid, type="Organization")
-        info = dict(full_name=repo, id=rid, owner=owner, fork=False, archived=False)
+        info = dict(full_name=repo, id=rid, owner=owner, disabled=False, visibility="public", fork=False, archived=False)
         catalog.verify_source(repo, info)
         for change in [dict(full_name="other/github-mcp-server"), dict(id=rid+1),
                        dict(owner=dict(owner,id=oid+1)), dict(owner=dict(owner,type="User")),
-                       dict(fork=True), dict(archived=True)]:
+                       dict(fork=True), dict(archived=True), dict(disabled=True), dict(visibility="private")]:
             self.assertRaises(ValueError, catalog.verify_source, repo, dict(info, **change))
 
     def test_snapshot(self):
         tools = json.loads((catalog.ROOT / "upstream.json").read_text("utf8"))
+        self.assertEqual({t["repo_url"]: t["provenance"]["sha256"] for t in tools}, catalog.PACKAGES)
         formats = {"skill_md":"SKILL.md","mcp_json":"mcp.json","agent_plugin_v1":"plugin.json"}
         self.assertEqual(set(formats), {t["format_type"] for t in tools})
         cards = json.loads((catalog.ROOT / "cards.json").read_text("utf8"))

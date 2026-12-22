@@ -25,24 +25,17 @@ PINS = {
     "vuejs-ai/skills": (1138832642, 257730754, False),
     "obra/superpowers": (1073224795, 45416, False),
     "exa-labs/exa-mcp-server": (895291604, 77906174, False),
+    "Ootto-AI/claude-content-skills": (1269308901, 291998002, False),
+    "dembrandt/dembrandt-skills": (1215063486, 247836031, False),
+    "tjboudreaux/cc-thinking-skills": (1144007363, 11684, False),
 }
 SOURCES = tuple(PINS)
 
-# Reviewed Markdown packages only. Changes require another review.
-SUPERPOWERS = {
-    "dispatching-parallel-agents": "26c19d675a12c01973337b8bc6018d8b59e15dab05cf09b080ba906572719526",
-    "receiving-code-review": "e71138e24cacf0927c53a20ad575f2d1ae6df8c84921a3558dd4f0e4b3c9e9a6",
-    "requesting-code-review": "0526921760a187f6d99c734b2362be468f32966ce40445290d4e92eb43432835",
-    "verification-before-completion": "350c9f24ab06344352cbb46fba07d112633a22b450cc1e9e90a5cbf719ac0203",
-    "writing-plans": "78671ad92511450eb9d6061cbb865ef4e9c72134bfec2b819e797ba6fa5c4afa"
-}
+PACKAGES = json.loads((ROOT / "packages.json").read_bytes())
 
 
-def reviewed_package(repo, slug, digest):
-    if repo == "exa-labs/exa-mcp-server":
-        return slug == "search" and digest == "cf0bc7fd15526b6458cc5f9a42164e88ec1e07ad1837bf40388b639608d4ffdc"
-    return repo != "obra/superpowers" or SUPERPOWERS.get(slug) == digest
-
+def reviewed_package(url, digest):
+    return PACKAGES.get(url) == digest
 
 
 def verify_source(repo, info):
@@ -50,6 +43,7 @@ def verify_source(repo, info):
     if (info["full_name"] != repo or info["id"] != rid or info["owner"]["id"] != oid
             or info["owner"]["login"] != repo.split("/")[0]
             or official and info["owner"]["type"] != "Organization"
+            or info["disabled"] or info["visibility"] != "public"
             or info["fork"] or info["archived"]):
         raise ValueError(f"Review repository identity: {repo}")
 
@@ -59,14 +53,14 @@ BLOCK = re.compile(r"[\0\u202a-\u202e\u2066-\u2069]|(?:github_pat_|ghp_|sk-)[\w-
                    r"ignore (?:all )?(?:prior|previous) instructions|powershell.{0,80}-enc", re.I)
 
 
-def fetch(repo):
+def fetch(repo, revision):
     def api(path):
         return json.loads(subprocess.check_output(["gh", "api", "repos/" + repo + path]))
     info = api("")
     verify_source(repo, info)
-    commit = api("/commits/HEAD")
+    commit = api("/commits/" + revision)
     sha = commit["sha"]
-    if not re.fullmatch("[0-9a-f]{40}", sha):
+    if sha != revision or not re.fullmatch("[0-9a-f]{40}", sha):
         raise ValueError(repo)
     with urllib.request.urlopen(f"https://codeload.github.com/{repo}/tar.gz/{sha}", timeout=120) as r:
         data = r.read(128_000_001)
@@ -157,7 +151,15 @@ def candidate(repo, meta, files, path):
 
 
 def collect(repo):
-    meta, stream = fetch(repo)
+    prefix = f"https://github.com/{repo}/tree/"
+    for revision in sorted({url[len(prefix):].split("/")[0] for url in PACKAGES if url.startswith(prefix)}):
+        if not re.fullmatch("[0-9a-f]{40}", revision):
+            raise ValueError(repo)
+        yield from collect_revision(repo, revision)
+
+
+def collect_revision(repo, revision):
+    meta, stream = fetch(repo, revision)
     files = {}
     with tarfile.open(fileobj=stream, mode="r|gz") as archive:
         total = 0
@@ -206,7 +208,7 @@ def build():
                 continue
             digest = hashlib.sha256(combined.encode()).hexdigest()
             slug = tool["repo_url"].split("/")[-1]
-            if not reviewed_package(repo, slug, digest):
+            if not reviewed_package(tool["repo_url"], digest):
                 counts["excluded"] += 1
                 continue
             keys = {slug, tool["name"].lower(), digest, hashlib.sha256(body.encode()).hexdigest()}
@@ -226,6 +228,8 @@ def build():
             cards.append(dict(card, slug=slug, publisher=repo.split("/")[0], author=author,
                               security_status="PASS", version_digest=digest))
     print(counts)
+    if len(tools) != len(PACKAGES) or {t["repo_url"] for t in tools} != set(PACKAGES):
+        raise ValueError(f"Missing reviewed packages: {set(PACKAGES) - {t['repo_url'] for t in tools}}")
     if not all(counts[k] for k in ("skill_md","agent_plugin_v1","mcp_json")):
         raise ValueError("Incomplete catalog")
     data = json.dumps(tools, ensure_ascii=False, sort_keys=True, indent=2) + "\n"

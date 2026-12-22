@@ -37,6 +37,8 @@
 
 ### 本地审核与签名
 
+仓库身份和扩展版本须同时获批。PINS 固定仓库和所有者数字 ID，[版本清单](packages.json) 按固定提交和包路径登记正文及全部附件的 SHA-256。新包和新提交必须单独审核，采集器仅构建已批准的版本。
+
 先执行 `git pull --ff-only`，核对 catalog.py 的 PINS、仓库归属、许可和候选文件的全部差异。确认后更新 [安装目录](upstream.json) 和 [卡片预览](cards.json)，在可信环境安装 cryptography，运行 `python -I sign_sources.py` 和 `python -m unittest test_sources test_catalog`。将来源变更、目录、预览和 [签名清单](sources.json) 一起提交。清单有效期 180 天，到期前重新审核签名，目录任何变更均需重新签名。私钥仅保存在本机 `%LOCALAPPDATA%\Lyrito-Keys\sources.pem`，禁止上传或交给 Actions。
 4. Lyrito 打包时获取最新目录，首次启动即可离线浏览。之后客户端在启动时检查更新，成功后六小时内不重复请求。
 
@@ -70,4 +72,4 @@ python -m unittest test_catalog
 
 登录 Lyrito 后通过「推荐扩展」提交公开仓库，记录发布到 [Discussions #2](https://github.com/SerialNumber9/Lyrito-Registry/discussions/2)。删除对应评论即可撤回。每个账号对同一仓库只计一次。
 
-维护者在 [Actions](https://github.com/SerialNumber9/Lyrito-Registry/actions/workflows/recommendations.yml) 最新成功运行的摘要查看前 100 项，完整 pending.json 保留 14 天。评论变更及每 6 小时重新汇总。核实仓库、所有者 ID、许可证和扩展内容后，按现有审核流程加入 catalog.py 的 PINS，仍须通过采集和安全扫描。拒绝时在 declined.json 以小写 owner/repo 为键记录公开理由。推荐不会自动上架。
+维护者在 [Actions](https://github.com/SerialNumber9/Lyrito-Registry/actions/workflows/recommendations.yml) 最新成功运行的摘要查看前 100 项，完整 pending.json 保留 14 天。评论变更及每 6 小时重新汇总。核实仓库、所有者 ID、许可证和扩展内容后，按现有审核流程分别登记到 catalog.py 的 PINS 和 packages.json，仍须通过采集和安全扫描。拒绝时在 declined.json 以小写 owner/repo 为键记录公开理由。推荐不会自动上架。
