@@ -61,3 +61,9 @@ python -m unittest test_catalog
 ## 许可
 
 采集代码采用 [AGPL-3.0-only](LICENSE)。第三方工具遵循各自附带的许可证。
+
+## 扩展推荐
+
+登录 Lyrito 后通过「推荐扩展」提交公开仓库，记录发布到 [Discussions #2](https://github.com/SerialNumber9/Lyrito-Registry/discussions/2)。删除对应评论即可撤回。每个账号对同一仓库只计一次。
+
+维护者在 [Actions](https://github.com/SerialNumber9/Lyrito-Registry/actions/workflows/recommendations.yml) 最新成功运行的摘要查看前 100 项，完整 pending.json 保留 14 天。评论变更及每 6 小时重新汇总。核实仓库、所有者 ID、许可证和扩展内容后，按现有审核流程加入 catalog.py 的 PINS，仍须通过采集和安全扫描。拒绝时在 declined.json 以小写 owner/repo 为键记录公开理由。推荐不会自动上架。

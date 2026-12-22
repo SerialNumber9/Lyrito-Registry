@@ -5,15 +5,15 @@ import subprocess
 from datetime import datetime
 from pathlib import Path
 
-QUERY = """query($cursor:String){
- node(id:"D_kwDOWc5-Nc4Asaba"){... on Discussion{
+QUERY = """query($thread:ID!,$cursor:String){
+ node(id:$thread){... on Discussion{
  comments(first:50,after:$cursor){pageInfo{hasNextPage endCursor}
  nodes{id body isMinimized createdAt updatedAt editor{login}
  author{login ... on User{databaseId createdAt}}}}}}}"""
 
 
-def comments():
-    args = ["gh", "api", "graphql", "-f", "query=" + QUERY]
+def comments(thread="D_kwDOWc5-Nc4Asaba"):
+    args = ["gh", "api", "graphql", "-f", "query=" + QUERY, "-f", "thread=" + thread]
     page = []
     while True:
         data = json.loads(subprocess.check_output(args + page))
