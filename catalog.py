@@ -177,6 +177,14 @@ BLOCK = re.compile(r"[\0\u202a-\u202e\u2066-\u2069]|(?:github_pat_|ghp_|sk-)[\w-
                    r"-----BEGIN [\w ]*PRIVATE KEY-----|(?:curl|wget).{0,160}\|\s*(?:ba)?sh\b|"
                    r"ignore (?:all )?(?:prior|previous) instructions|powershell.{0,80}-enc", re.I)
 
+OPEN_LICENSE = re.compile(
+    r"MIT License|Permission is hereby granted|Apache License|"
+    r"GNU General Public License|GNU Affero General Public License|GNU Lesser General Public License|"
+    r"Redistribution and use in source and binary forms|Mozilla Public License|ISC License|"
+    r"Creative Commons Zero|\bCC0\b",
+    re.I,
+)
+
 
 def fetch(repo, revision):
     def api(path):
@@ -219,8 +227,8 @@ def candidate(repo, meta, files, path):
         if "Apache License" not in package.get("LICENSE.txt", ""):
             return
     else:
-        license_text = files.get("LICENSE") or ""
-        if "MIT License" not in license_text and "Permission is hereby granted" not in license_text:
+        license_text = files.get("LICENSE") or files.get("LICENSE.txt") or files.get("LICENSE.md") or ""
+        if not OPEN_LICENSE.search(license_text):
             return
         package["LICENSE-upstream.txt"] = license_text
     if main == "SKILL.md" and not all(map(skill_document, package)):
