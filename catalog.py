@@ -10,7 +10,7 @@ from collections import Counter
 from pathlib import Path
 
 from registry.dedup import compute_simhash, hamming_distance
-from registry.scanner import scan_content
+from registry.scanner import scan_content, skill_document
 
 ROOT = Path(__file__).resolve().parent
 # Reviewed repository ID, owner ID and official organization approval.
@@ -83,6 +83,8 @@ def candidate(repo, meta, files, path):
         if "MIT License" not in license_text and "Permission is hereby granted" not in license_text:
             return
         package["LICENSE-upstream.txt"] = license_text
+    if main == "SKILL.md" and not all(map(skill_document, package)):
+        return
     if not all(map(safe, package.values())):
         return
     body = package.pop(main)
