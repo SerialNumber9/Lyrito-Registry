@@ -33,6 +33,23 @@ def api(repo, suffix=""):
                 raise
 
 
+def spot_check(packages, flags, gaps):
+    from secrets import choice
+    from catalog import collect_revision
+    url = choice(sorted(packages))
+    digest = packages[url]
+    parts = url.split("/")
+    try:
+        tool, = [t for t in collect_revision("/".join(parts[3:5]), parts[6])
+                 if t and t["repo_url"] == url]
+        if content_bad(dict(tool, provenance={"sha256": digest})):
+            flags[digest] = "content"
+    except Exception as exc:
+        print("Archive recheck incomplete:", type(exc).__name__)
+        gaps.append(digest)
+    return digest
+
+
 def scan():
     from catalog import verify_source, PACKAGES, PINS
     from monitor import check
@@ -99,7 +116,8 @@ def scan():
             flags[digest] = "remote"
         elif result["status"] != "stable":
             gaps.append(digest)
-    return dict(flags=flags, gaps=sorted(set(gaps)), observations=observations, mcp=mcp)
+    sampled = spot_check(PACKAGES, flags, gaps)
+    return dict(sampled=sampled, flags=flags, gaps=sorted(set(gaps)), observations=observations, mcp=mcp)
 
 
 def sign_status(rows, allowed, key):
@@ -124,10 +142,8 @@ def update(old, report, allowed, release, key):
            or reason not in REASONS for d, reason in flags.items()):
         raise ValueError("Invalid suspension")
     if release:
-        if release not in allowed or release in flags or release in report["gaps"]:
-            raise ValueError("Release requires a clean scan")
-        paused.pop(release)
-    elif old and paused == paused | flags:
+        raise ValueError("Automatic signing cannot restore a digest")
+    if old and paused == paused | flags:
         return old
     payload = json.dumps(dict(version=version+1, quarantine=paused | flags), sort_keys=True)
     return dict(payload=payload, signature=key.sign(DOMAIN + payload.encode()).hex())
@@ -146,8 +162,8 @@ if __name__ == "__main__":
         if key.public_key().public_bytes_raw().hex() != Path("quarantine.pub").read_text().strip():
             raise ValueError("Wrong key")
         path = Path("quarantine.json")
-        result = update(read(path) if path.exists() else None, read("report.json"),
-                        set(read("packages.json").values()), os.getenv("RELEASE_DIGEST"), key)
+        result = update(read(path), read("incoming/report.json"),
+                        set(read("packages.json").values()), None, key)
         path.write_text(json.dumps(result) + "\n")
-        status = sign_status(read("report.json")["mcp"], set(read("packages.json").values()), key)
+        status = sign_status(read("incoming/report.json")["mcp"], set(read("packages.json").values()), key)
         Path("mcp-status.json").write_text(json.dumps(status) + "\n")

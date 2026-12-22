@@ -25,11 +25,26 @@ class TestSuspensions(unittest.TestCase):
             run(old, {digest: "remote"}, digest)
         with self.assertRaises(ValueError):
             run(old, release=digest, gaps=[digest])
-        self.assertEqual(json.loads(run(old, release=digest)["payload"]),
-                         {"version": 2, "quarantine": {}})
+        with self.assertRaises(ValueError):
+            run(old, release=digest)
         with self.assertRaises(InvalidSignature):
             run(dict(old, payload="{}"))
 
+    def test_spot_check(self):
+        from quarantine import spot_check
+        url = "https://github.com/org/name/tree/" + "a"*40 + "/folder"
+        packages = {url: "b"*64}
+        flags, gaps = {}, []
+        with patch("catalog.collect_revision", return_value=[]):
+            spot_check(packages, flags, gaps)
+        self.assertEqual(gaps, ["b"*64])
+        self.assertFalse(flags)
+        with patch("catalog.collect_revision", return_value=[
+                dict(repo_url=url, manifest_content="changed", extra_files={})]):
+            spot_check(packages, flags, gaps)
+        self.assertEqual(flags, {"b"*64: "content"})
+
+    @patch("quarantine.spot_check", lambda *args: None)
     @patch("quarantine.content_bad", return_value=False)
     def test_published_scan(self, _content_bad):
         import catalog

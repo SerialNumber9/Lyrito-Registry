@@ -73,3 +73,9 @@ python -m unittest test_catalog
 登录 Lyrito 后通过「推荐扩展」提交公开仓库，记录发布到 [Discussions #2](https://github.com/SerialNumber9/Lyrito-Registry/discussions/2)。删除对应评论即可撤回。每个账号对同一仓库只计一次。
 
 维护者在 [Actions](https://github.com/SerialNumber9/Lyrito-Registry/actions/workflows/recommendations.yml) 最新成功运行的摘要查看前 100 项，完整 pending.json 保留 14 天。评论变更及每 6 小时重新汇总。核实仓库、所有者 ID、许可证和扩展内容后，按现有审核流程分别登记到 catalog.py 的 PINS 和 packages.json，仍须通过采集和安全扫描。拒绝时在 declined.json 以小写 owner/repo 为键记录公开理由。推荐不会自动上架。
+
+### 审核与签名隔离
+
+在无签名密钥、无发布权限的独立账户中审核。把仓库内容和模型报告当作不可信数据。审核报告仅供参考，签名人应独立核对完整差异。提交前在可信签名环境运行 `python -I sign_sources.py`，检查新增访问提示并输入快照确认码。提示仅按关键词推断，不能证明实际权限或运行行为。
+
+自动复查逐项扫描目录，并随机抽取一个固定版本回源比对。回源失败表示检查未完成。自动暂停只能追加，恢复上架需重新审核并签名发布不同内容摘要的修复版本。

@@ -6,6 +6,18 @@ from sign_sources import DOMAIN, PUBLIC, ROOT, Ed25519PublicKey, reviewed
 
 
 class SourceTests(unittest.TestCase):
+    def test_approval(self):
+        from sign_sources import capabilities, confirm
+        from unittest.mock import patch
+        self.assertEqual(capabilities(dict(manifest_content="Read", extra_files={"x":"token upload"})),
+                         {"credentials", "network"})
+        with patch("sys.stdin.isatty", return_value=False), self.assertRaises(ValueError):
+            confirm({}, {})
+        with patch.dict("os.environ", {"CI": ""}), patch("sys.stdin.isatty", return_value=True), patch(
+            "builtins.input", side_effect=lambda msg: msg.split()[-1].rstrip(":")
+        ):
+            confirm(reviewed(), reviewed())
+
     def test_published_policy(self):
         env = json.loads((ROOT / "sources.json").read_bytes())
         key = Ed25519PublicKey.from_public_bytes(PUBLIC)

@@ -1,5 +1,8 @@
 """Run locally after reviewing catalog.py and the complete catalog diff."""
 import ast
+import re
+import sys
+import subprocess
 import hashlib
 import json
 import os
@@ -38,15 +41,48 @@ def reviewed():
     return dict(repositories=pins, packages=packages, sha256=hashlib.sha256(data.encode()).hexdigest())
 
 
+def capabilities(tool):
+    text = "\n".join([tool["manifest_content"], *tool["extra_files"].values()])
+    return {label for label, pattern in {
+        "network": r"https?://|upload|fetch|联网|上传",
+        "credentials": r"secret|password|token|credential|\.env|密钥",
+        "execution": r"command|shell|bash|python|npm|执行",
+        "write": r"write|delete|remove|修改|删除",
+    }.items() if re.search(pattern, text, re.I)}
+
+
+def inventory(data):
+    return {re.sub(r"/tree/[a-f0-9]{40}/", "/tree/", t["repo_url"], count=1):
+            (t["provenance"]["sha256"], capabilities(t)) for t in json.loads(data)}
+
+
+def confirm(previous, current):
+    if os.getenv("CI") or not sys.stdin.isatty():
+        raise ValueError("Local interactive approval required")
+    before = subprocess.check_output(["git", "show", "HEAD:upstream.json"], cwd=ROOT).decode().replace("\r\n", "\n")
+    after = (ROOT / "upstream.json").read_text("utf8")
+    for data, policy in ((before, previous), (after, current)):
+        if hashlib.sha256(data.encode()).hexdigest() != policy["sha256"]:
+            raise ValueError("Snapshot mismatch; sign before committing changes")
+    old = inventory(before)
+    for url, (digest, permissions) in inventory(after).items():
+        prior, known = old.get(url, (None, set()))
+        if digest != prior:
+            print(json.dumps(dict(source=url, digest=digest, possible_new_access=sorted(permissions-known))))
+    code = hashlib.sha256(json.dumps(current, sort_keys=True).encode()).hexdigest()[:12]
+    if input(f"Confirm independent review by typing {code}: ") != code:
+        raise ValueError("Approval missing")
+
+
 def sign():
     target = ROOT / "sources.json"
-    version = 1
-    if target.exists():
-        old = json.loads(target.read_text("utf8"))
-        Ed25519PublicKey.from_public_bytes(PUBLIC).verify(
-            bytes.fromhex(old["signature"]), DOMAIN + old["payload"].encode())
-        version = json.loads(old["payload"])["version"] + 1
-    payload = json.dumps(dict(**reviewed(), version=version, expires=int(time.time()) + 180*86400),
+    old = json.loads(target.read_text("utf8"))
+    Ed25519PublicKey.from_public_bytes(PUBLIC).verify(
+        bytes.fromhex(old["signature"]), DOMAIN + old["payload"].encode())
+    previous = json.loads(old["payload"])
+    current = reviewed()
+    confirm(previous, current)
+    payload = json.dumps(dict(**current, version=previous["version"]+1, expires=int(time.time()) + 180*86400),
                          sort_keys=True, separators=(",", ":"))
     path = Path(os.environ["LOCALAPPDATA"]) / "Lyrito-Keys/sources.pem"
     key = serialization.load_pem_private_key(path.read_bytes(), password=None)
