@@ -23,8 +23,23 @@ PINS = {
     "expo/skills": (1106846196, 12504344, False),
     "supabase/agent-skills": (1135501937, 54469796, False),
     "vuejs-ai/skills": (1138832642, 257730754, False),
+    "obra/superpowers": (1073224795, 45416, False),
 }
 SOURCES = tuple(PINS)
+
+# Reviewed Markdown packages only. Changes require another review.
+SUPERPOWERS = {
+    "dispatching-parallel-agents": "26c19d675a12c01973337b8bc6018d8b59e15dab05cf09b080ba906572719526",
+    "receiving-code-review": "e71138e24cacf0927c53a20ad575f2d1ae6df8c84921a3558dd4f0e4b3c9e9a6",
+    "requesting-code-review": "0526921760a187f6d99c734b2362be468f32966ce40445290d4e92eb43432835",
+    "verification-before-completion": "350c9f24ab06344352cbb46fba07d112633a22b450cc1e9e90a5cbf719ac0203",
+    "writing-plans": "78671ad92511450eb9d6061cbb865ef4e9c72134bfec2b819e797ba6fa5c4afa"
+}
+
+
+def reviewed_package(repo, slug, digest):
+    return repo != "obra/superpowers" or SUPERPOWERS.get(slug) == digest
+
 
 
 def verify_source(repo, info):
@@ -188,6 +203,9 @@ def build():
                 continue
             digest = hashlib.sha256(combined.encode()).hexdigest()
             slug = tool["repo_url"].split("/")[-1]
+            if not reviewed_package(repo, slug, digest):
+                counts["excluded"] += 1
+                continue
             keys = {slug, tool["name"].lower(), digest, hashlib.sha256(body.encode()).hexdigest()}
             fingerprint = compute_simhash(body)
             if digest in revoked or keys & seen or any(hamming_distance(fingerprint, h) <= 6 for h in hashes):

@@ -7,6 +7,13 @@ from registry.agents import audit_contents
 
 
 class CatalogTest(unittest.TestCase):
+    def test_superpowers_requires_reviewed_content(self):
+        repo = "obra/superpowers"
+        for slug, digest in catalog.SUPERPOWERS.items():
+            self.assertTrue(catalog.reviewed_package(repo, slug, digest))
+            self.assertFalse(catalog.reviewed_package(repo, slug, "0" * 64))
+            self.assertFalse(catalog.reviewed_package(repo, "using-superpowers", digest))
+
     def test_identity_changes_require_review(self):
         repo = "github/github-mcp-server"
         rid, oid, _ = catalog.PINS[repo]
