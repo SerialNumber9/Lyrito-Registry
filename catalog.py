@@ -20,6 +20,9 @@ PINS = {
     "anthropics/skills": (1061953414, 76263028, True),
     "mattpocock/skills": (1148788086, 28293365, False),
     "microsoft/skills": (1135891523, 6154722, True),
+    "expo/skills": (1106846196, 12504344, False),
+    "supabase/agent-skills": (1135501937, 54469796, False),
+    "vuejs-ai/skills": (1138832642, 257730754, False),
 }
 SOURCES = tuple(PINS)
 
