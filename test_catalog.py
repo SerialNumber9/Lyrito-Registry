@@ -7,6 +7,13 @@ from registry.agents import audit_contents
 
 
 class CatalogTest(unittest.TestCase):
+    def test_exa_requires_reviewed_search(self):
+        repo = "exa-labs/exa-mcp-server"
+        digest = "cf0bc7fd15526b6458cc5f9a42164e88ec1e07ad1837bf40388b639608d4ffdc"
+        self.assertTrue(catalog.reviewed_package(repo, "search", digest))
+        self.assertFalse(catalog.reviewed_package(repo, "search", "0" * 64))
+        self.assertFalse(catalog.reviewed_package(repo, "exa-agent", digest))
+
     def test_superpowers_requires_reviewed_content(self):
         repo = "obra/superpowers"
         for slug, digest in catalog.SUPERPOWERS.items():

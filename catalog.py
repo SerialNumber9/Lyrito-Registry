@@ -24,6 +24,7 @@ PINS = {
     "supabase/agent-skills": (1135501937, 54469796, False),
     "vuejs-ai/skills": (1138832642, 257730754, False),
     "obra/superpowers": (1073224795, 45416, False),
+    "exa-labs/exa-mcp-server": (895291604, 77906174, False),
 }
 SOURCES = tuple(PINS)
 
@@ -38,6 +39,8 @@ SUPERPOWERS = {
 
 
 def reviewed_package(repo, slug, digest):
+    if repo == "exa-labs/exa-mcp-server":
+        return slug == "search" and digest == "cf0bc7fd15526b6458cc5f9a42164e88ec1e07ad1837bf40388b639608d4ffdc"
     return repo != "obra/superpowers" or SUPERPOWERS.get(slug) == digest
 
 

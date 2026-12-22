@@ -3861,5 +3861,26 @@
       "url": "https://github.com/obra/superpowers/tree/522986dabe61efd8bee711a6ffe30df679cf6195/skills/writing-plans"
     },
     "repo_url": "https://github.com/obra/superpowers/tree/522986dabe61efd8bee711a6ffe30df679cf6195/skills/writing-plans"
+  },
+  {
+    "category": "automate",
+    "description": "Search the web and read pages with Exa. Use when a request needs current facts, external sources, a supplied URL, or information about people, companies, news or publications.",
+    "extra_files": {
+      "LICENSE-upstream.txt": "MIT License\n\nCopyright (c) 2025 Exa Labs\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
+    },
+    "format_type": "skill_md",
+    "github_stars": 5359,
+    "has_license": true,
+    "last_commit_at": "2026-12-19T03:34:13Z",
+    "manifest_content": "---\nname: search\ndescription: \"Search the web and read pages with Exa. Use when a request needs current facts, external sources, a supplied URL, or information about people, companies, news or publications.\"\n---\n\nExa is a search engine with rich structured data, including people, companies, news, publications, and more.\n\nSearch with `web_search_exa` before answering unless you're certain the answer can't have changed since your training cutoff. Use `web_fetch_exa` to read the full contents of one or more URLs.\n",
+    "name": "search",
+    "provenance": {
+      "official": false,
+      "owner_id": 77906174,
+      "repository_id": 895291604,
+      "sha256": "cf0bc7fd15526b6458cc5f9a42164e88ec1e07ad1837bf40388b639608d4ffdc",
+      "url": "https://github.com/exa-labs/exa-mcp-server/tree/54f2e2d196b21b4cfc6d6464aed220cdb7b16752/plugins/exa/skills/search"
+    },
+    "repo_url": "https://github.com/exa-labs/exa-mcp-server/tree/54f2e2d196b21b4cfc6d6464aed220cdb7b16752/plugins/exa/skills/search"
   }
 ]
