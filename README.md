@@ -4,17 +4,27 @@
 
 # Lyrito Registry
 
-### Lyrito 的 Skill、Plugin 和 MCP 目录与安全公告
+### 面向第三方应用开放的 Skill、Plugin 和 MCP 服务目录
 
 **简体中文** · [English](README.en.md)
 
 **每日采集** · **版本固定** · **静态检查** · **签名撤回**
 
-[浏览商店](https://github.com/SerialNumber9/Lyrito/releases/latest) · [反馈工具问题](https://github.com/SerialNumber9/Lyrito-Registry/issues/new/choose) · [私密报告漏洞](https://github.com/SerialNumber9/Lyrito-Registry/security/advisories/new) · [安全公告](https://serialnumber9.github.io/Lyrito-Registry/)
+[接入目录](#接入目录) · [下载 Lyrito](https://github.com/SerialNumber9/Lyrito/releases/latest) · [反馈工具问题](https://github.com/SerialNumber9/Lyrito-Registry/issues/new/choose) · [私密报告漏洞](https://github.com/SerialNumber9/Lyrito-Registry/security/advisories/new) · [安全公告](https://serialnumber9.github.io/Lyrito-Registry/)
 
 </div>
 
-[Lyrito](https://github.com/SerialNumber9/Lyrito) 从这里同步商店目录。想反馈某个工具的使用问题、纠正作者或来源、建议收录新工具，都可以在这里提交。
+[Lyrito 工具广场](https://github.com/SerialNumber9/Lyrito) 使用这份公开目录。我们也欢迎第三方应用将它用作自己的插件目录，在应用内展示 Lyrito 对每个收录版本的来源核验和静态安全审计结果。
+
+## 接入目录
+
+无需安装 Lyrito。你的应用可以直接读取公开的 JSON 文件。
+
+1. **展示扩展**。从 [cards.json](https://raw.githubusercontent.com/SerialNumber9/Lyrito-Registry/main/cards.json) 读取名称、简介、来源（`repo_url`）、版本指纹（`version_digest`）和审计状态（`security_status`）。
+2. **核实版本**。卡片仅供预览。提供安装或标注「已通过 Lyrito 静态安全审计」前，请验证 [sources.json](https://raw.githubusercontent.com/SerialNumber9/Lyrito-Registry/main/sources.json) 的签名、有效期和版本号，再用清单核对 [upstream.json](https://raw.githubusercontent.com/SerialNumber9/Lyrito-Registry/main/upstream.json) 的摘要、扩展来源和文件内容。[查看验签示例](https://github.com/SerialNumber9/Lyrito/blob/main/registry/catalog.py)
+3. **同步风险变更**。定期验证[隔离名单](https://raw.githubusercontent.com/SerialNumber9/Lyrito-Registry/main/quarantine.json)和[撤回公告](https://serialnumber9.github.io/Lyrito-Registry/feed.json)的签名，停止分发受影响的版本并更新标记。[查看客户端实现](https://github.com/SerialNumber9/Lyrito/blob/main/src-tauri/src/safety.rs)
+
+审计结论仅适用于核验过的文件，不自动延续到上游新版本，也无法保证远程服务的运行行为。
 
 ## 遇到问题怎么办
 
@@ -25,7 +35,7 @@
 | 想确认已安装版本是否受影响 | 查看[漏洞通告](https://github.com/SerialNumber9/Lyrito-Registry/security/advisories)和[撤回名单](https://serialnumber9.github.io/Lyrito-Registry/)，在 Lyrito 的「设置 → 安全检查」中核对 |
 | 桌面应用崩溃、界面异常、CLI 或安装程序故障 | [应用反馈](https://github.com/SerialNumber9/Lyrito/issues/new/choose) · [应用漏洞](https://github.com/SerialNumber9/Lyrito/security/advisories/new) |
 
-点击商店卡片，在详情里找到工具名称、来源和版本指纹。提交时说明使用的 AI 客户端、操作步骤和实际结果。公开反馈请勿附带密钥、个人文件或漏洞利用细节。
+在 Lyrito 工具广场点击扩展卡片，在详情里找到工具名称、来源和版本指纹。提交时说明使用的 AI 客户端、操作步骤和实际结果。公开反馈请勿附带密钥、个人文件或漏洞利用细节。
 
 ## 目录如何更新
 

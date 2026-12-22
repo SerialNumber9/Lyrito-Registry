@@ -4,13 +4,25 @@
 
 # Lyrito Registry
 
-### Skills, plugins, MCP servers and security advisories for Lyrito
+### An open catalog of skills, plugins and MCP servers for third-party apps
 
 [简体中文](README.md) · **English**
 
-[Get Lyrito](https://github.com/SerialNumber9/Lyrito/releases/latest) · [Report a tool issue](https://github.com/SerialNumber9/Lyrito-Registry/issues/new/choose) · [Report privately](https://github.com/SerialNumber9/Lyrito-Registry/security/advisories/new) · [Withdrawals](https://serialnumber9.github.io/Lyrito-Registry/)
+[Use the catalog](#use-the-catalog) · [Get Lyrito](https://github.com/SerialNumber9/Lyrito/releases/latest) · [Report a tool issue](https://github.com/SerialNumber9/Lyrito-Registry/issues/new/choose) · [Report privately](https://github.com/SerialNumber9/Lyrito-Registry/security/advisories/new) · [Withdrawals](https://serialnumber9.github.io/Lyrito-Registry/)
 
 </div>
+
+This public catalog powers [Lyrito](https://github.com/SerialNumber9/Lyrito). We welcome third-party apps to use it as their own plugin catalog and display Lyrito’s source verification and static security audit results for each listed version.
+
+## Use the catalog
+
+Your app can read the public JSON files directly without installing Lyrito.
+
+1. **List extensions.** Read names, descriptions, sources (`repo_url`), version digests (`version_digest`) and audit results (`security_status`) from [cards.json](https://raw.githubusercontent.com/SerialNumber9/Lyrito-Registry/main/cards.json).
+2. **Verify the version.** Cards are previews. Before offering installation or displaying “Passed Lyrito’s static security audit”, verify the signature, expiration and version number in [sources.json](https://raw.githubusercontent.com/SerialNumber9/Lyrito-Registry/main/sources.json). Use that manifest to check the digest of [upstream.json](https://raw.githubusercontent.com/SerialNumber9/Lyrito-Registry/main/upstream.json), the package source and its contents. [Verification example](https://github.com/SerialNumber9/Lyrito/blob/main/registry/catalog.py)
+3. **Track changes.** Regularly verify the signed [quarantine list](https://raw.githubusercontent.com/SerialNumber9/Lyrito-Registry/main/quarantine.json) and [withdrawal feed](https://serialnumber9.github.io/Lyrito-Registry/feed.json). Stop distributing affected versions and update their status. [Client implementation](https://github.com/SerialNumber9/Lyrito/blob/main/src-tauri/src/safety.rs)
+
+The audit covers the reviewed files. It does not carry over to newer upstream versions or guarantee how remote services behave at runtime.
 
 ## Where to report
 
