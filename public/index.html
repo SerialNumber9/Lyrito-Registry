@@ -1,0 +1,7 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lyrito · 插件安全公告</title>
+<style>body{font:16px/1.8 system-ui;max-width:40rem;margin:12vh auto;padding:24px;color:#262626}a{color:inherit}small{color:#666}li{overflow-wrap:anywhere}</style>
+<small>✦ Lyrito</small><h1>插件安全公告</h1><p id="status">正在读取撤回名单…</p><ul></ul>
+<p>若你安装的版本已被撤回，请在对应的 AI 工具中停用它，并打开 Lyrito 的「设置 → 安全检查」。名单未收录的版本也可能存在风险。</p>
+<a href="feed.json">签名公告</a> · <a href="https://github.com/SerialNumber9/Lyrito-Registry/issues/new/choose">报告可疑工具</a> · <a href="https://github.com/SerialNumber9/Lyrito-Registry/security/advisories/new">私密报告漏洞</a> · <a href="https://github.com/SerialNumber9/Lyrito-Registry/security/advisories">漏洞通告</a>
+<script>fetch('feed.json').then(r=>r.json()).then(e=>{const d=JSON.parse(e.payload);document.querySelector('#status').textContent='第 '+d.version+' 期 · 已撤回 '+d.revoked.length+' 个版本';for(const x of d.revoked){const li=document.createElement('li');li.textContent=x;document.querySelector('ul').append(li)}}).catch(()=>document.querySelector('#status').textContent='暂时无法读取名单，请稍后重试。')</script></html>

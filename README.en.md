@@ -1,0 +1,37 @@
+<div align="center">
+
+<img src="https://raw.githubusercontent.com/SerialNumber9/Lyrito/main/web/icon.svg" width="80" alt="">
+
+# Lyrito Registry
+
+### Skills, plugins, MCP servers and security advisories for Lyrito
+
+[简体中文](README.md) · **English**
+
+[Get Lyrito](https://github.com/SerialNumber9/Lyrito/releases/latest) · [Report a tool issue](https://github.com/SerialNumber9/Lyrito-Registry/issues/new/choose) · [Report privately](https://github.com/SerialNumber9/Lyrito-Registry/security/advisories/new) · [Withdrawals](https://serialnumber9.github.io/Lyrito-Registry/)
+
+</div>
+
+## Where to report
+
+- [Tool and catalog issues](https://github.com/SerialNumber9/Lyrito-Registry/issues/new?template=tool.yml) cover broken tools, incorrect metadata, duplicates and listing requests. Include the public source and version digest from the tool card, the agent and steps to reproduce.
+- Stop using suspicious tools and [report privately](https://github.com/SerialNumber9/Lyrito-Registry/security/advisories/new). Keep secrets, personal data and undisclosed vulnerabilities out of public issues. Check [advisories](https://github.com/SerialNumber9/Lyrito-Registry/security/advisories) and Settings → Safety checks in Lyrito.
+- Desktop, CLI and installer issues belong in [Lyrito](https://github.com/SerialNumber9/Lyrito/issues/new/choose). Report [application vulnerabilities privately](https://github.com/SerialNumber9/Lyrito/security/advisories/new).
+
+## Daily updates
+
+[GitHub Actions](https://github.com/SerialNumber9/Lyrito-Registry/actions/workflows/ingest-registry.yml) runs at 22:00 UTC (06:00 Beijing time the next day), subject to queue delays. It pins [upstream sources](catalog.py) to commits, checks licenses and files without running tool code, removes duplicates and excludes withdrawn versions. Tests must pass before publishing [packages](upstream.json) and [preview cards](cards.json) together.
+
+Each desktop build downloads an offline snapshot. The app checks on startup and caches successful updates for six hours.
+
+## Security
+
+Static checks cannot guarantee runtime safety. Maintainers append affected SHA-256 digests to [withdrawals.json](withdrawals.json), increment the version and sign [feed.json](public/feed.json) offline. Actions verifies the signature before deploying to Pages. Clients pin the public key. See [SECURITY.md](SECURITY.md).
+
+## Local checks
+
+Clone both repositories side by side. From Lyrito-Registry, run the [PowerShell commands](README.md#本地验证) with Python 3.10+ and OpenSSL 3.
+
+## License
+
+[AGPL-3.0-only](LICENSE) covers the collector. Third-party packages retain their own licenses.
