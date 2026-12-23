@@ -155,6 +155,7 @@ PINS = {
     "Kitful/seo-skills": (1483737060, 346343946, False),
     "millionco/skills": (1213166415, 85101781, False),
     "systemind-team/AICOO-Skills": (1207369049, 249564425, False),
+    "Fuwn/suckless-agent-skills": (1186805133, 50817549, False),
 }
 SOURCES = tuple(PINS)
 
