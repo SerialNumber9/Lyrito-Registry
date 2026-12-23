@@ -18,6 +18,14 @@ This public catalog powers [Lyrito](https://github.com/SerialNumber9/Lyrito). We
 
 Start with the [integration examples](Integrations/README.en.md) to search extensions in TypeScript or Python, or export verified Skills for OpenCode and the experimental Open Design catalog format.
 
+**Try one Skill in OpenCode.** Merge this into your project’s `opencode.json`. If `skills.urls` already exists, append the URL.
+
+```json
+{ "skills": { "urls": ["https://serialnumber9.github.io/Lyrito-Registry/skill/codebase-exploration/"] } }
+```
+
+[Choose another Skill or self-host the catalog](Integrations/README.en.md#opencode)
+
 Your app can read the public JSON files directly without installing Lyrito.
 
 1. **List extensions.** Read names, descriptions, sources (`repo_url`), version digests (`version_digest`) and audit results (`security_status`) from [cards.json](https://raw.githubusercontent.com/SerialNumber9/Lyrito-Registry/main/cards.json).

@@ -61,11 +61,19 @@ Repeat `--skill` to select exact names or omit it for all eligible Skills. Missi
 
 ### OpenCode
 
-Host the contents of `../opencode-skills` on your HTTPS server. Preserve the bytes and relative paths of `index.json`, `<name>/SKILL.md` and attachments. Each entry uses the package SHA-256 digest as its `version`. Set the actual base URL in your [OpenCode configuration](https://opencode.ai/docs/skills/).
+**Try one Skill in OpenCode.** Merge this into your project’s `opencode.json`. If `skills.urls` already exists, append the URL.
 
 ```json
-{ "skills": { "urls": ["https://example.org/skills/"] } }
+{ "skills": { "urls": ["https://serialnumber9.github.io/Lyrito-Registry/skill/codebase-exploration/"] } }
 ```
+
+The hosted catalog works without Python, GitHub CLI or a local export. Restart OpenCode after editing the config. Tested with OpenCode 2.6.7 using the example above, including its reference file and license.
+
+For another Skill, find its `name` in the [index](https://serialnumber9.github.io/Lyrito-Registry/opencode/index.json) and replace `codebase-exploration` in the URL. The full base URL `https://serialnumber9.github.io/Lyrito-Registry/opencode/` may download over a thousand Skills. Start with one.
+
+Pages rebuilds on relevant pushes and daily. It publishes only document-only Skills from the verified export. Scripted Skills, plugins and MCP servers are excluded. You trust the hosted files. OpenCode uses the package digest as a cache version and does not verify Lyrito signatures. Check local caches separately after withdrawals.
+
+To self-host, serve the exported `../opencode-skills` directory over HTTPS, preserving file bytes and relative paths. Use its base URL in [OpenCode](https://opencode.ai/docs/skills/).
 
 ### OpenCode + RFC 0.2.0
 

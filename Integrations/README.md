@@ -61,11 +61,19 @@ python Integrations/export.py open-design ../open-design-skills --snapshot ../ly
 
 ### OpenCode
 
-将 `../opencode-skills` 的内容部署到自有 HTTPS 静态目录，保留 `index.json`、`<name>/SKILL.md` 与附件的相对路径和字节。每条记录的 `version` 使用该包的 SHA-256 摘要。在 [OpenCode 配置](https://opencode.ai/docs/skills/) 中填写实际目录地址。
+**在 OpenCode 里试用一个 Skill**。将以下配置合并到项目的 `opencode.json`。已有 `skills.urls` 时，只需追加网址。
 
 ```json
-{ "skills": { "urls": ["https://example.org/skills/"] } }
+{ "skills": { "urls": ["https://serialnumber9.github.io/Lyrito-Registry/skill/codebase-exploration/"] } }
 ```
+
+使用托管目录无需 Python、GitHub CLI 或本地导出。保存配置后重启 OpenCode。上例已在 OpenCode 2.6.7 实测，参考文档和许可证也会随 Skill 下载。
+
+想换一个 Skill，在[索引](https://serialnumber9.github.io/Lyrito-Registry/opencode/index.json)中找到对应的 `name`，替换网址里的 `codebase-exploration` 即可。全量目录地址 `https://serialnumber9.github.io/Lyrito-Registry/opencode/` 可能触发上千个 Skill 的下载，建议先试单个。
+
+Pages 每天及相关变更推送后重新构建。托管目录仅收录通过导出验证的纯文档 Skill，不包含带脚本的 Skill、Plugin 或 MCP 服务。使用此地址意味着信任托管站点。OpenCode 将包摘要用作缓存版本，不会自行验证 Lyrito 签名。条目撤回后仍需检查本地缓存。
+
+如需自行托管，将导出的 `../opencode-skills` 部署到 HTTPS 站点，保持文件字节和相对路径不变，在 [OpenCode 配置](https://opencode.ai/docs/skills/) 中填写目录地址。
 
 ### OpenCode + RFC 0.2.0
 
