@@ -13,6 +13,7 @@ from monitor import endpoint
 from registry.mcp import RULES, validate
 from registry.dedup import compute_simhash, hamming_distance
 from registry.scanner import scan_content
+from registry.tiers import tool_tier
 from registry.script_review import SCRIPT, check_skill, notice
 
 ROOT = Path(__file__).resolve().parent
@@ -423,6 +424,7 @@ def card_for(tool):
     digest = tool["provenance"]["sha256"]
     body = tool["manifest_content"]
     card = {k:v for k,v in tool.items() if k not in ("manifest_content","extra_files","script_review")}
+    card["security_tier"] = tool_tier(tool)
     if review := notice(tool["repo_url"], digest):
         card["script_review"] = review
     author = json.loads(body)["author"]["name"] if tool["format_type"] == "agent_plugin_v1" else None

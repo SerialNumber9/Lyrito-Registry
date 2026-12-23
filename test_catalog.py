@@ -64,6 +64,11 @@ class CatalogTest(unittest.TestCase):
             self.assertEqual(t["provenance"], dict(repository_id=rid, owner_id=oid,
                              official=official, url=t["repo_url"], sha256=digest))
             self.assertEqual(card, catalog.card_for(t))
+            family = {"skill_md": "S", "agent_plugin_v1": "P", "mcp_json": "M"}[t["format_type"]]
+            self.assertRegex(card["security_tier"], rf"^{family}[012]-")
+            if family == "S":
+                risk = (card.get("script_review") or {}).get("risk")
+                self.assertEqual(card["security_tier"][:2], {None: "S0", "low": "S1", "sensitive": "S2"}[risk])
             self.assertEqual(card["provenance"], t["provenance"])
             self.assertNotIn(digest, revoked)
             self.assertEqual(card["version_digest"], digest)
