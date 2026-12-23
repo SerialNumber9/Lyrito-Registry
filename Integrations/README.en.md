@@ -67,6 +67,21 @@ Host the contents of `../opencode-skills` on your HTTPS server. Preserve the byt
 { "skills": { "urls": ["https://example.org/skills/"] } }
 ```
 
+### OpenCode + RFC 0.2.0
+
+Serve both formats from one verified snapshot. Use the prerequisites above.
+
+```sh
+python Integrations/export.py opencode-dual ../site --snapshot ../lyrito-snapshot --state ../lyrito-state.json --skill codebase-exploration
+```
+
+Serve the output at the HTTPS origin root, including the hidden `.well-known` directory. Set OpenCode's `skills.urls` to `["https://example.org/opencode/"]` on your own domain.
+
+- `/opencode/index.json` lists individual files. The package digest serves as OpenCode's cache version. A change to just a reference file also changes that version.
+- `/.well-known/agent-skills/index.json` follows the [RFC 0.2.0 index format](https://github.com/cloudflare/agent-skills-discovery-rfc). Single files reuse the native SKILL.md URL. Skills with attachments use a ZIP with SKILL.md at its root. The digest covers the exact download bytes. Index descriptions are capped at 1,024 characters. Source files are unchanged.
+
+Keep existing OpenCode URLs stable during migration. Publish both trees together and preserve file bytes. A cache version alone does not verify downloads.
+
 ### Open Design (experimental)
 
 `../open-design-skills/catalog.json` follows the `schemaVersion: 1` proposal in [PR #9745](https://github.com/nexu-io/open-design/pull/9745), limited to 500 entries and 1 MiB. Check compatibility with your target build. This file contains metadata and `github:owner/repo/path@commit` references only. A downstream fetch may include additional files. Verify the file list and bytes again before installation.

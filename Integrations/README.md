@@ -67,6 +67,21 @@ python Integrations/export.py open-design ../open-design-skills --snapshot ../ly
 { "skills": { "urls": ["https://example.org/skills/"] } }
 ```
 
+### OpenCode + RFC 0.2.0
+
+按上文准备好签名快照和验证环境后，一次生成两种目录。
+
+```sh
+python Integrations/export.py opencode-dual ../site --snapshot ../lyrito-snapshot --state ../lyrito-state.json --skill codebase-exploration
+```
+
+将输出目录部署到 HTTPS 站点根目录，保留隐藏目录 `.well-known`。将 OpenCode 的 `skills.urls` 设为 `["https://example.org/opencode/"]`，域名换成自己的。
+
+- `/opencode/index.json` 逐个列出文件，以包摘要作为缓存版本。单独修改参考文件也会更新版本。
+- `/.well-known/agent-skills/index.json` 使用 [RFC 0.2.0 索引格式](https://github.com/cloudflare/agent-skills-discovery-rfc)。单文件直接复用原生目录的 SKILL.md 地址，含附件时生成根目录带 SKILL.md 的 ZIP。摘要按实际下载字节计算。索引描述最多取 1,024 个字符，源文件保持原样。
+
+迁移时保留已有 OpenCode 地址，同时发布两套目录并保持文件字节不变。缓存版本本身无法验证下载内容。
+
 ### Open Design（实验性）
 
 `../open-design-skills/catalog.json` 采用 [PR #9745](https://github.com/nexu-io/open-design/pull/9745) 提议的 `schemaVersion: 1` 格式，最多 500 条、1 MiB。请先确认目标版本支持该格式。文件只含 `github:owner/repo/path@commit` 等元数据。下游重新下载的文件可能超出审核范围，安装前要重新核验文件清单和内容。

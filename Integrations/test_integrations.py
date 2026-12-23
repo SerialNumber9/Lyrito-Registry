@@ -5,6 +5,7 @@ from pathlib import Path
 import shutil
 from tempfile import TemporaryDirectory
 import unittest
+from zipfile import ZipFile
 from unittest.mock import patch
 
 from cryptography.exceptions import InvalidSignature
@@ -56,6 +57,33 @@ class IntegrationTest(unittest.TestCase):
                     dict(CARD, version_digest="bad"), dict(CARD, security_status="other")):
             with self.assertRaises(ValueError):
                 parse_cards([bad], "mcp_json")
+
+    def test_dual_catalog(self):
+        with TemporaryDirectory() as d:
+            skills = [dict(SKILL, extra_files={"references/示例.md": "text"}), dict(SKILL, name="plain", description="x" * 1054, extra_files={})]
+            for i in range(2):
+                root = Path(d) / str(i)
+                export(skills, "opencode-dual", root)
+                native = json.loads((root / "opencode/index.json").read_bytes())["skills"]
+                index = json.loads((root / ".well-known/agent-skills/index.json").read_bytes())
+                self.assertTrue(index["$schema"].endswith("/0.2.0/schema.json"))
+                rows = index["skills"]
+                self.assertEqual([r["type"] for r in rows], ["archive", "skill-md"])
+                self.assertEqual(len(rows[1]["description"]), 1024)
+                for entry, row in zip(native, rows, strict=True):
+                    self.assertEqual(entry["version"], DIGEST)
+                    artifact = root / row["url"].lstrip("/")
+                    self.assertEqual(row["digest"], "sha256:" + sha256(artifact.read_bytes()).hexdigest())
+                    if row["type"] == "archive":
+                        with ZipFile(artifact) as archive:
+                            self.assertEqual(archive.namelist(), entry["files"])
+                            for path in entry["files"]:
+                                self.assertEqual(archive.read(path), (root / "opencode/demo" / path).read_bytes())
+                    else:
+                        self.assertEqual(artifact, root / "opencode/plain/SKILL.md")
+                if i:
+                    self.assertEqual(previous, index)
+                previous = index
 
     def test_export(self):
         with TemporaryDirectory() as d:
