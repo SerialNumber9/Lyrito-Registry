@@ -18,6 +18,8 @@
 
 ## 接入目录
 
+从 [Integrations 接入示例](Integrations/README.md) 开始。用 TypeScript 或 Python 搜索扩展，或将经过验证的 Skill 导出为 OpenCode 静态目录和 Open Design 实验性目录。
+
 无需安装 Lyrito。你的应用可以直接读取公开的 JSON 文件。
 
 1. **展示扩展**。从 [cards.json](https://raw.githubusercontent.com/SerialNumber9/Lyrito-Registry/main/cards.json) 读取名称、简介、来源（`repo_url`）、版本指纹（`version_digest`）和审计状态（`security_status`）。
