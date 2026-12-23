@@ -2,22 +2,47 @@ name: Publish signed feed
 on:
   push:
     branches: [main]
-    paths: ['public/**', 'verify.py', 'withdrawals.json', '.github/workflows/pages.yml']
+    paths: ['public/**', 'verify.py', 'sources.json', 'upstream.json', 'quarantine.json', 'Integrations/pages.py', 'Integrations/export.py', 'withdrawals.json', '.github/workflows/pages.yml']
+  schedule:
+    - cron: '17 4 * * *'
   workflow_dispatch:
 permissions:
   contents: read
 concurrency: pages
 jobs:
   verify:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
       - run: python3 -I verify.py
+      - uses: actions/checkout@v4
+        with:
+          repository: SerialNumber9/Lyrito
+          ref: d21d1041d204ab8bc0a113d460ee91121eb03adc
+          path: app
+          persist-credentials: false
+      - run: python -m pip install cryptography==46.0.5
+      - uses: actions/cache@v4
+        with:
+          path: .pages-state.json
+          key: pages-state-v1-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: pages-state-v1-
+      - name: Build verified OpenCode catalogs
+        id: catalog
+        continue-on-error: true
+        env:
+          PYTHONPATH: ${{ github.workspace }}/app
+        run: |
+          python Integrations/pages.py .pages-state.json generated
+          mv generated/opencode generated/skill public/
       - uses: actions/upload-pages-artifact@v3
         with:
           path: public
+    outputs:
+      catalog: ${{ steps.catalog.outcome }}
   deploy:
     needs: verify
     permissions:
@@ -27,3 +52,6 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/deploy-pages@v4
+      - name: Report catalog failure after publishing the withdrawal feed
+        if: needs.verify.outputs.catalog != 'success'
+        run: exit 1

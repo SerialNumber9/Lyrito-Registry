@@ -10,6 +10,7 @@ from unittest.mock import patch
 
 from cryptography.exceptions import InvalidSignature
 from export import checkpoint, export, verified_skills
+from pages import build
 from preview import parse_cards
 from snapshot import download
 
@@ -23,6 +24,20 @@ SKILL = dict(CARD, provenance={"sha256": DIGEST}, manifest_content="示例\n",
 
 
 class IntegrationTest(unittest.TestCase):
+    def test_hosted_catalogs(self):
+        script = dict(SKILL, name="script", extra_files={"run.py": ""})
+        with TemporaryDirectory() as d:
+            site = Path(d)
+            build([SKILL, script], site, lambda path: path.endswith(".md"))
+            single = site / "skill" / SKILL["name"]
+            full = site / "opencode"
+            self.assertEqual(list((site / "skill").iterdir()), [single])
+            self.assertEqual(json.loads((full / "index.json").read_bytes())["skills"][0]["name"], SKILL["name"])
+            self.assertFalse((full / "script").exists())
+            for f in full.rglob("*"):
+                if f.is_file():
+                    self.assertEqual(f.read_bytes(), (single / f.relative_to(full)).read_bytes())
+
     def test_snapshot_pins_only_catalog_to_policy_commit(self):
         content = b"[]\n"
         policy = {"payload": json.dumps({"sha256": sha256(content).hexdigest()})}
