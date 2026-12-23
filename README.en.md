@@ -4,13 +4,27 @@
 
 # Lyrito Registry
 
-### Skills, plugins, MCP servers and security advisories for Lyrito
+### An open catalog of skills, plugins and MCP servers for third-party apps
 
 [简体中文](README.md) · **English**
 
-[Get Lyrito](https://github.com/SerialNumber9/Lyrito/releases/latest) · [Report a tool issue](https://github.com/SerialNumber9/Lyrito-Registry/issues/new/choose) · [Report privately](https://github.com/SerialNumber9/Lyrito-Registry/security/advisories/new) · [Withdrawals](https://serialnumber9.github.io/Lyrito-Registry/)
+[Use the catalog](#use-the-catalog) · [Get Lyrito](https://github.com/SerialNumber9/Lyrito/releases/latest) · [Report a tool issue](https://github.com/SerialNumber9/Lyrito-Registry/issues/new/choose) · [Report privately](https://github.com/SerialNumber9/Lyrito-Registry/security/advisories/new) · [Withdrawals](https://serialnumber9.github.io/Lyrito-Registry/)
 
 </div>
+
+This public catalog powers [Lyrito](https://github.com/SerialNumber9/Lyrito). We welcome third-party apps to use it as their own plugin catalog and display Lyrito’s source verification and static security audit results for each listed version.
+
+## Use the catalog
+
+Start with the [integration examples](Integrations/README.en.md) to search extensions in TypeScript or Python, or export verified Skills for OpenCode and the experimental Open Design catalog format.
+
+Your app can read the public JSON files directly without installing Lyrito.
+
+1. **List extensions.** Read names, descriptions, sources (`repo_url`), version digests (`version_digest`) and audit results (`security_status`) from [cards.json](https://raw.githubusercontent.com/SerialNumber9/Lyrito-Registry/main/cards.json).
+2. **Verify the version.** Cards are previews. Before offering installation or displaying “Passed Lyrito’s static security audit”, verify the signature, expiration and version number in [sources.json](https://raw.githubusercontent.com/SerialNumber9/Lyrito-Registry/main/sources.json). Use that manifest to check the digest of [upstream.json](https://raw.githubusercontent.com/SerialNumber9/Lyrito-Registry/main/upstream.json), the package source and its contents. [Verification example](https://github.com/SerialNumber9/Lyrito/blob/main/registry/catalog.py)
+3. **Track changes.** Regularly verify the signed [quarantine list](https://raw.githubusercontent.com/SerialNumber9/Lyrito-Registry/main/quarantine.json) and [withdrawal feed](https://serialnumber9.github.io/Lyrito-Registry/feed.json). Stop distributing affected versions and update their status. [Client implementation](https://github.com/SerialNumber9/Lyrito/blob/main/src-tauri/src/safety.rs)
+
+The audit covers the reviewed files. It does not carry over to newer upstream versions or guarantee how remote services behave at runtime.
 
 ## Where to report
 
@@ -24,10 +38,14 @@
 
 Each desktop build downloads an offline snapshot. The app checks on startup and caches successful updates for six hours.
 
-## Repository checks
+## Repository checks & Security Tiers
 
 - **Source checked** means the collector matched GitHub repository and owner IDs. Each entry records a commit, path and content digest. A transfer or replacement stops publication pending review.
-- **Official repository** additionally requires manual organization review and approval of the exact repository in both the client and registry. Current approvals cover [GitHub MCP Server](https://github.com/github/github-mcp-server), [Anthropic Skills](https://github.com/anthropics/skills) and [Microsoft Skills](https://github.com/microsoft/skills).
+- **Official repository / `official-vendor`** is a provenance-only confidence tag and is **strictly orthogonal to security tiers**. All extensions are graded solely on content and behavior:
+  - **Skill**: `S0-VERIFIED-CLEAN` · `S1-SCRIPT-LOW` · `S2-SCRIPT-SENSITIVE` · `S3-WARN-REVIEW` · `S4-BLOCK-REJECT`
+  - **MCP**: `M0-REMOTE-HTTPS` · `M1-STDIO-PINNED` · `M2-STDIO-UNPINNED` · `M3-WARN-REVIEW` · `M4-BLOCK-REJECT`
+  - **Plugin**: `P0-MANIFEST-DOCS-ONLY` · `P1-PLUGIN-LOW-RUNTIME` · `P2-PLUGIN-SENSITIVE-RUNTIME` · `P3-WARN-REVIEW` · `P4-BLOCK-REJECT`
+  - Full specification: [Lyrito Audit Taxonomy](https://github.com/SerialNumber9/Lyrito/blob/main/docs/audit-taxonomy.md).
 - **Source unverified** means evidence is missing or inconsistent. These labels rely on the Lyrito catalog and cannot establish individual authorship or guarantee runtime safety. Signature requirements, withdrawals and scans apply independently.
 
 ## Security

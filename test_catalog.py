@@ -7,6 +7,24 @@ from registry.agents import audit_contents
 
 
 class CatalogTest(unittest.TestCase):
+    def test_script_requires_review_of_complete_package(self):
+        import hashlib
+        repo, sha = "obsidianmd/obsidian-skills", "a"*40
+        path = "skills/demo/SKILL.md"
+        body = "---\nname: demo\ndescription: Local photo helper\n---\n" + "Rename selected photos locally. " * 4
+        files = {path: body, "LICENSE": "MIT License", "skills/demo/photo.py": "print(1)"}
+        combined = body + "\n--- FILE: LICENSE-upstream.txt ---\nMIT License\n--- FILE: photo.py ---\nprint(1)"
+        review = dict(repo_url=f"https://github.com/{repo}/tree/{sha}/skills/demo",
+                      version_digest=hashlib.sha256(combined.encode()).hexdigest(),
+                      risk="low", scripts=["photo.py"], reviewer="test", permissions="Local rename")
+        def candidate():
+            return catalog.candidate(repo, (sha, "2026-01-01", 11), files, path)
+        self.assertIsNone(candidate())
+        with patch("registry.script_review.REVIEWS", [review]):
+            self.assertEqual(candidate()["extra_files"]["photo.py"], "print(1)")
+            files["skills/demo/photo.py"] = "print(2)"
+            self.assertIsNone(candidate())
+
     def test_identity_changes_require_review(self):
         repo = "github/github-mcp-server"
         rid, oid, _ = catalog.PINS[repo]
@@ -21,7 +39,7 @@ class CatalogTest(unittest.TestCase):
     def test_snapshot(self):
         tools = json.loads((catalog.ROOT / "upstream.json").read_text("utf8"))
         formats = {"skill_md":"SKILL.md","mcp_json":"mcp.json","agent_plugin_v1":"plugin.json"}
-        self.assertEqual(set(formats), {t["format_type"] for t in tools})
+        self.assertEqual(catalog.required_formats(catalog.revoked_versions()), {t["format_type"] for t in tools})
         cards = json.loads((catalog.ROOT / "cards.json").read_text("utf8"))
         self.assertEqual(len(cards),len(tools))
         revoked = catalog.revoked_versions()
@@ -63,6 +81,10 @@ class CatalogTest(unittest.TestCase):
         mcp = ".github/plugins/test/mcp.json"
         files[mcp] = '{"mcpServers":{"test":{"command":"test"}}}'
         self.assertIsNone(check(files,mcp))
+
+    def test_withdrawn_services_can_be_removed(self):
+        revoked = {rule["source"]["sha256"] for rule in catalog.RULES.values()}
+        self.assertEqual(catalog.required_formats(revoked), {"skill_md"})
 
     def test_incomplete_snapshot_never_published(self):
         with patch.object(catalog, "collect", return_value=[]):

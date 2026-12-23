@@ -9,8 +9,10 @@ import urllib.request
 from collections import Counter
 from pathlib import Path
 
+from registry.mcp import RULES, validate
 from registry.dedup import compute_simhash, hamming_distance
-from registry.scanner import scan_content, skill_document
+from registry.scanner import scan_content
+from registry.script_review import SCRIPT, check_skill, notice
 
 ROOT = Path(__file__).resolve().parent
 # Reviewed repository ID, owner ID and official organization approval.
@@ -70,7 +72,8 @@ def candidate(repo, meta, files, path):
         package = {main: files[path]}
     else:
         package = {k[len(folder)+1:]: v for k, v in files.items() if k.startswith(folder + "/")}
-    if not all(v and re.fullmatch(r"[\w-]+(?:/[\w-]+)*/?[\w.-]*\.(?:md|json|yaml|yml|txt)|LICENSE", k)
+    if not all(v and (re.fullmatch(r"[\w-]+(?:/[\w-]+)*/?[\w.-]*\.(?:md|json|yaml|yml|txt)|LICENSE", k)
+                      or main == "SKILL.md" and SCRIPT.fullmatch(k))
                and ".." not in k for k, v in package.items()):
         return
     if len(set(k.lower() for k in package)) != len(package) or sum(map(len, package.values())) > 32000:
@@ -83,12 +86,16 @@ def candidate(repo, meta, files, path):
         if "MIT License" not in license_text and "Permission is hereby granted" not in license_text:
             return
         package["LICENSE-upstream.txt"] = license_text
-    if main == "SKILL.md" and not all(map(skill_document, package)):
-        return
     if not all(map(safe, package.values())):
         return
     body = package.pop(main)
     if main == "SKILL.md":
+        combined = body + "".join(f"\n--- FILE: {k} ---\n{v}" for k, v in sorted(package.items()))
+        try:
+            check_skill(f"https://github.com/{repo}/tree/{sha}/{folder}",
+                        hashlib.sha256(combined.encode()).hexdigest(), body, package)
+        except PermissionError:
+            return
         front = body.split("\n---", 1)
         if len(front) != 2 or not body.startswith("---") or len(front[1].strip()) < 80:
             return
@@ -165,6 +172,10 @@ def collect(repo):
             yield None
 
 
+def required_formats(revoked):
+    return {"skill_md"} | {r["format"] for r in RULES.values() if r["source"]["sha256"] not in revoked}
+
+
 def revoked_versions():
     return set(json.loads((ROOT / "withdrawals.json").read_bytes())["revoked"])
 
@@ -190,19 +201,28 @@ def build():
             if digest in revoked or keys & seen or any(hamming_distance(fingerprint, h) <= 6 for h in hashes):
                 counts["duplicate"] += 1
                 continue
-            seen.update(keys)
-            hashes.append(fingerprint)
             rid, oid, official = PINS[repo]
             tool["provenance"] = dict(repository_id=rid, owner_id=oid, official=official,
                                       url=tool["repo_url"], sha256=digest)
+            if tool["format_type"] != "skill_md":
+                main = "plugin.json" if tool["format_type"] == "agent_plugin_v1" else "mcp.json"
+                try:
+                    validate(dict(tool, version_digest=digest, files={**tool["extra_files"], main:body}))
+                except PermissionError:
+                    counts["excluded"] += 1
+                    continue
+            seen.update(keys)
+            hashes.append(fingerprint)
             tools.append(tool)
             counts[tool["format_type"]] += 1
-            card = {k:v for k,v in tool.items() if k not in ("manifest_content","extra_files")}
+            card = {k:v for k,v in tool.items() if k not in ("manifest_content","extra_files","script_review")}
+            if review := notice(tool["repo_url"], digest):
+                card["script_review"] = review
             author = json.loads(body)["author"]["name"] if tool["format_type"] == "agent_plugin_v1" else None
             cards.append(dict(card, slug=slug, publisher=repo.split("/")[0], author=author,
                               security_status="PASS", version_digest=digest))
     print(counts)
-    if not all(counts[k] for k in ("skill_md","agent_plugin_v1","mcp_json")):
+    if not all(counts[k] for k in required_formats(revoked)):
         raise ValueError("Incomplete catalog")
     data = json.dumps(tools, ensure_ascii=False, sort_keys=True, indent=2) + "\n"
     if len(data.encode()) > 12_000_000:
