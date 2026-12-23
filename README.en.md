@@ -49,12 +49,29 @@ Each desktop build downloads an offline snapshot. The app checks on startup and 
 ## Repository checks & Security Tiers
 
 - **Source checked** means the collector matched GitHub repository and owner IDs. Each entry records a commit, path and content digest. A transfer or replacement stops publication pending review.
-- **Official repository / `official-vendor`** is a provenance-only confidence tag and is **strictly orthogonal to security tiers**. All extensions are graded solely on content and behavior:
-  - **Skill**: `S0-VERIFIED-CLEAN` · `S1-SCRIPT-LOW` · `S2-SCRIPT-SENSITIVE` · `S3-WARN-REVIEW` · `S4-BLOCK-REJECT`
-  - **MCP**: `M0-REMOTE-HTTPS` · `M1-STDIO-PINNED` · `M2-STDIO-UNPINNED` · `M3-WARN-REVIEW` · `M4-BLOCK-REJECT`
-  - **Plugin**: `P0-MANIFEST-DOCS-ONLY` · `P1-PLUGIN-LOW-RUNTIME` · `P2-PLUGIN-SENSITIVE-RUNTIME` · `P3-WARN-REVIEW` · `P4-BLOCK-REJECT`
-  - Full specification: [Lyrito Audit Taxonomy](https://github.com/SerialNumber9/Lyrito/blob/main/docs/audit-taxonomy.md).
-- **Source unverified** means evidence is missing or inconsistent. These labels rely on the Lyrito catalog and cannot establish individual authorship or guarantee runtime safety. Signature requirements, withdrawals and scans apply independently.
+- **Official repository** (`official-vendor`) identifies a verified official source. The same review rules apply to every source. Missing or inconsistent evidence means **Source unverified**. Neither label establishes individual authorship or guarantees runtime safety.
+
+### What the review covers
+
+| Type | Review checks | What to show users |
+| --- | --- | --- |
+| Skill | Compare `SKILL.md` with bundled files and script behavior. Check for requests to read credentials, send data or bypass safeguards. | List the scripts, what they access and where data goes. |
+| Plugin | Check the manifest, startup hooks and permissions. Apply the relevant rules to bundled scripts and MCP connections. | Explain what runs automatically and which permissions it needs. |
+| MCP | Check the endpoint, headers and tool permissions for HTTPS. For local stdio, inspect the command, arguments and dependency versions. | Identify the remote host or local process. A configuration check cannot predict future server behavior. |
+
+**Skills with scripts require [version-specific review](https://github.com/SerialNumber9/Lyrito/blob/main/docs/source-review.md#skill-脚本审核).** The source URL, package digest and script list must match the review record. A script that only processes user-selected files locally can qualify as low risk. Sensitive access must be disclosed in `SKILL.md`. Reviewers check necessity, data scope, destination and user consent. Undisclosed sensitive access and bundled archives fail review.
+
+When a card includes `script_review`, show “Contains scripts. Use with caution.” alongside `scripts` and `permissions`. Map `risk` values `low` and `sensitive` to “Reviewed · Low risk” and “Reviewed · Sensitive access”. Review does not grant runtime permissions.
+
+### How to read the audit tiers
+
+| Type | 0 | 1 | 2 | 3 | 4 |
+| --- | --- | --- | --- | --- | --- |
+| Skill | S0 · Docs only, no warnings | S1 · Reviewed low-risk scripts | S2 · Reviewed sensitive access | S3 · Needs review | S4 · Blocked |
+| Plugin | P0 · Manifest and docs only | P1 · Low-risk runtime | P2 · Sensitive runtime access | P3 · Needs review | P4 · Blocked |
+| MCP | M0 · Remote HTTPS, no warnings | M1 · Pinned local stdio | M2 · Unpinned local stdio | M3 · Needs review | M4 · Blocked |
+
+The [audit index](https://github.com/SerialNumber9/Lyrito/blob/main/docs/audits/SUMMARY_INDEX.md) uses these [tiers](https://github.com/SerialNumber9/Lyrito/blob/main/docs/audit-taxonomy.md) and includes pending and blocked entries. A card’s `security_status` reports the static check result. Before installation, [verify the signed catalog](#use-the-catalog) and the exact files. Require `PASS` and stop if the version needs rechecking, is quarantined or has been withdrawn. An upstream command may fetch a different version or additional dependencies.
 
 ## Security
 

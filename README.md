@@ -65,12 +65,29 @@
 ## 来源核验与安全分级
 
 - **来源已核对** 表示采集时核对了 GitHub 仓库和所有者的数字 ID。目录记录具体提交、目录路径和文件指纹。仓库转移或同名重建会暂停本次发布，等待复核。
-- **官方仓库 / `official-vendor`** 仅代表来源置信度，**独立于安全评级**；所有扩展无论来源均按统一的内容与行为规则评定安全等级：
-  - **Skill**：`S0-VERIFIED-CLEAN` · `S1-SCRIPT-LOW` · `S2-SCRIPT-SENSITIVE` · `S3-WARN-REVIEW` · `S4-BLOCK-REJECT`
-  - **MCP**：`M0-REMOTE-HTTPS` · `M1-STDIO-PINNED` · `M2-STDIO-UNPINNED` · `M3-WARN-REVIEW` · `M4-BLOCK-REJECT`
-  - **Plugin**：`P0-MANIFEST-DOCS-ONLY` · `P1-PLUGIN-LOW-RUNTIME` · `P2-PLUGIN-SENSITIVE-RUNTIME` · `P3-WARN-REVIEW` · `P4-BLOCK-REJECT`
-  - 完整定义见 [Lyrito 审计分级规范](https://github.com/SerialNumber9/Lyrito/blob/main/docs/audit-taxonomy.md)。
-- **来源未核实** 表示核验信息缺失或不匹配。来源标记依赖 Lyrito 目录，不能证明个人作者身份或保证运行安全。发布者签名、版本撤回和安全扫描独立生效。
+- **官方仓库**（`official-vendor`）表示官方来源已核实，所有来源适用相同的审核规则。核验信息缺失或不匹配时标为**来源未核实**。来源标记无法证明个人作者身份，也不保证运行时安全。
+
+### Skill、Plugin 和 MCP 分别查什么？
+
+| 类型 | 审核重点 | 建议接入方展示 |
+| --- | --- | --- |
+| Skill | 对照 `SKILL.md`、附件和脚本行为，检查是否诱导读取凭据、外发数据或绕过安全检查。 | 列出脚本、访问范围和数据去向。 |
+| Plugin | 核对插件清单、启动钩子和所需权限。随附脚本和 MCP 连接分别按对应规则检查。 | 说明启动时会自动执行什么、需要哪些权限。 |
+| MCP | 远程 HTTPS 服务检查地址、请求头和工具权限。本地 stdio 服务检查启动命令、参数和依赖版本。 | 标明远程主机或本地进程。配置检查无法保证远端服务后续的行为。 |
+
+**带脚本的 Skill 须通过[逐版本审核](https://github.com/SerialNumber9/Lyrito/blob/main/docs/source-review.md#skill-脚本审核)。** 来源地址、整包摘要和脚本清单必须与审核记录一致。仅在本地处理用户选定文件的脚本，经审核可评为低风险。敏感权限须在 `SKILL.md` 正文明示，审核时核对必要性、数据范围、去向和用户授权方式。未披露的敏感访问和压缩包附件不予通过。
+
+卡片包含 `script_review` 时，请提示「含脚本，谨慎使用」，并展示脚本清单（`scripts`）和权限说明（`permissions`）。根据 `risk` 的值，将 `low` 显示为「已审核 · 低风险」，将 `sensitive` 显示为「已审核 · 敏感权限」。审核通过不会授予运行权限。
+
+### 如何看懂审计分级？
+
+| 类型 | 0 级 | 1 级 | 2 级 | 3 级 | 4 级 |
+| --- | --- | --- | --- | --- | --- |
+| Skill | S0 · 纯文档，无告警 | S1 · 低风险脚本已审 | S2 · 敏感权限脚本已审 | S3 · 待复核 | S4 · 拦截 |
+| Plugin | P0 · 仅清单和文档 | P1 · 运行时低风险 | P2 · 运行时涉及敏感权限 | P3 · 待复核 | P4 · 拦截 |
+| MCP | M0 · 远程 HTTPS，无告警 | M1 · 本地 stdio 已锁版本 | M2 · 本地 stdio 未锁版本 | M3 · 待复核 | M4 · 拦截 |
+
+[审计索引](https://github.com/SerialNumber9/Lyrito/blob/main/docs/audits/SUMMARY_INDEX.md) 按上述[规则分级](https://github.com/SerialNumber9/Lyrito/blob/main/docs/audit-taxonomy.md)，也记录待复核和已拦截的条目。卡片的 `security_status` 表示版本的静态检查结果。安装前请按[接入步骤](#接入目录)验签并核对实际文件，仅放行状态为 `PASS`、无需复核、未被隔离或撤回的版本。直接执行上游命令可能下载其他版本或额外依赖。
 
 ## 安全公告
 
