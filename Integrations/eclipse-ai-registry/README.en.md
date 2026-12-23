@@ -52,7 +52,27 @@ The adapter reuses the [signature and withdrawal checks](../export.py) and verif
 
 Skills and Plugins must be in subdirectories. The adapter checks the entire file list and each Git blob. Hidden paths, symlinks, submodules and truncated trees are rejected. A license added by Lyrito from outside the directory is excluded.
 
-MCP supports HTTPS `streamable-http` and `sse` only. URLs cannot contain user credentials, queries or fragments. Use `${TOKEN}` or `Bearer ${TOKEN}` for header values. Only `x-mcp-toolset` accepts a limited literal value. Check the endpoint and access scope separately. The adapter never contacts the server.
+Remote MCP supports HTTPS `streamable-http` and `sse`. URLs cannot contain user credentials, queries or fragments. Use `${TOKEN}` or `Bearer ${TOKEN}` for header values. Only `x-mcp-toolset` accepts a limited literal value. Check the endpoint and access scope separately. The adapter never contacts the server.
+
+Local MCP supports `stdio`. The adapter infers `stdio` if a valid command configuration omits `type`. This sample upstream `mcp.json` uses a fictional package.
+
+```json
+{
+  "mcpServers": {
+    "demo": {
+      "type": "stdio",
+      "command": "npx",
+      "args": ["-y", "@example/demo@1.2.3", "--dir", "<folder>"],
+      "env": {"API_KEY": "${DEMO_KEY}"},
+      "cwd": "${PLUGIN_DATA}/cache"
+    }
+  }
+}
+```
+
+- Use a bare executable name for `command`. For `npx`, optionally pass `-y` or `--yes` before an exact `package@1.2.3`. For `uvx`, use `package==1.2.3` or `package@1.2.3`.
+- `args` preserves simple arguments and placeholders such as `<folder>` in order. Keep credentials out of arguments. Use only `${NAME}` references in `env`. Set `cwd` relative to the workspace or under `${PLUGIN_ROOT}` or `${PLUGIN_DATA}`.
+- The adapter never expands variables, downloads packages or starts the server. Approval covers the configuration only. Verify the executable, package source, arguments and permissions separately.
 
 Keep `evidence.json` local. It records each source and Lyrito digest. For Skills and Plugins it also records the expected Eclipse `contentHash` (first 12 hex digits of SHA-256 over sorted relative paths, each followed by its raw file bytes). MCP exports the configuration itself.
 

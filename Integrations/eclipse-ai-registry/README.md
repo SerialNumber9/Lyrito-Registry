@@ -48,11 +48,31 @@ python Integrations/eclipse-ai-registry/adapter.py ../lyrito-snapshot ../selecti
 | --- | --- |
 | `skills/*.json` | 固定提交中的完整 Skill 目录，包含 `SKILL.md`。 |
 | `plugins/*.json` | 固定提交中的完整 Plugin 目录，`plugin.json` 中的名称必须与已审查名称一致。 |
-| `mcp/*.json` | 指定提交的 `mcp.json` 中唯一的服务器配置。相邻文件和远端运行行为均不在审批范围内。 |
+| `mcp/*.json` | 指定提交的 `mcp.json` 中唯一的服务器配置。相邻文件和运行行为均不在审批范围内。 |
 
 Skill 和 Plugin 需位于仓库子目录。适配器检查完整文件清单和每个 Git blob，拒绝隐藏路径、符号链接、子模块和截断的目录树。Lyrito 从目录外补入的许可证不参与计算。
 
-MCP 仅支持 HTTPS 的 `streamable-http` 和 `sse`。网址不能含登录凭据、查询参数或片段。请求头的值用 `${TOKEN}` 或 `Bearer ${TOKEN}`，仅 `x-mcp-toolset` 允许受限的固定值。适配器不会连接远端服务，请另行核对目标地址和授权范围。
+远程 MCP 支持 HTTPS 的 `streamable-http` 和 `sse`。网址不能含登录凭据、查询参数或片段。请求头的值用 `${TOKEN}` 或 `Bearer ${TOKEN}`，仅 `x-mcp-toolset` 允许受限的固定值。适配器不会连接远端服务，请另行核对目标地址和授权范围。
+
+本地 MCP 支持 `stdio`。如果省略 `type`，适配器会给包含 `command` 的有效配置补上 `stdio`。下面是上游 `mcp.json` 的示例，包名仅用于演示。
+
+```json
+{
+  "mcpServers": {
+    "demo": {
+      "type": "stdio",
+      "command": "npx",
+      "args": ["-y", "@example/demo@1.2.3", "--dir", "<folder>"],
+      "env": {"API_KEY": "${DEMO_KEY}"},
+      "cwd": "${PLUGIN_DATA}/cache"
+    }
+  }
+}
+```
+
+- `command` 填可执行文件名，不带路径。`npx` 可带 `-y` 或 `--yes`，包名须固定到 `包名@1.2.3`。`uvx` 使用 `包名==1.2.3` 或 `包名@1.2.3`。
+- `args` 按原顺序保留简单参数和 `<folder>` 等占位符。请勿直接填写凭据。`env` 的值只接受 `${NAME}` 形式的引用。`cwd` 可用工作区相对路径，或以 `${PLUGIN_ROOT}`、`${PLUGIN_DATA}` 为根的路径。
+- 适配器不会展开变量、下载包或启动进程。审批只覆盖配置。请另行核对本地可执行文件、包来源、参数和权限。
 
 `evidence.json` 仅供本地留存，记录来源和 Lyrito 摘要。Skill 和 Plugin 还记录预期的 Eclipse `contentHash`，按相对路径排序，依次拼接路径及文件原始字节后取 SHA-256 的前 12 个十六进制字符。MCP 直接导出配置。
 

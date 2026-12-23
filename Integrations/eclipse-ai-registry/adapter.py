@@ -130,6 +130,64 @@ def identifier_for(tool, owner, row):
     return identifier
 
 
+def stdio_config(config):
+    """Stage the reviewed invocation verbatim, without resolving variables or running it."""
+    if config.keys() - {"type", "command", "args", "env", "cwd"}:
+        raise ValueError("Unsupported stdio options")
+    command = config.get("command")
+    if not isinstance(command, str) or not re.fullmatch(r"[a-zA-Z0-9_][a-zA-Z0-9_.+-]*", command):
+        raise ValueError("Expected a bare stdio executable name")
+    executable = command.lower().removesuffix(".exe")
+    if executable in {"sh", "bash", "zsh", "fish", "dash", "cmd", "powershell", "pwsh"}:
+        raise ValueError("Use a direct stdio command instead of a shell")
+
+    args = config.get("args", [])
+    if not isinstance(args, list) or not all(isinstance(arg, str) for arg in args):
+        raise ValueError("Expected an array of stdio arguments")
+
+    # A pinned manifest does not pin a package selected by a floating launcher.
+    version = r"[0-9]+\.[0-9]+\.[0-9]+"
+    options = args
+    if executable == "npx":
+        index = 1 if args[:1] in (["-y"], ["--yes"]) else 0
+        if len(args) <= index or not re.fullmatch(
+                rf"(?:@[a-z0-9][a-z0-9_.-]*/)?[a-z0-9][a-z0-9_.-]*@{version}", args[index]):
+            raise ValueError("Expected npx with an exact package version")
+        options = args[index + 1:]
+    elif executable == "uvx":
+        if not args or not re.fullmatch(rf"[A-Za-z0-9][A-Za-z0-9_.-]*(?:==|@){version}", args[0]):
+            raise ValueError("Expected uvx with an exact package version")
+        options = args[1:]
+
+    for arg in options:
+        if not re.fullmatch(r"(?:--?[A-Za-z0-9_.-]+=)?(?:[A-Za-z0-9_./@+-]+|<[a-zA-Z0-9_-]+>)", arg):
+            raise ValueError("Expected simple stdio arguments or <name> placeholders")
+        value = arg.split("=", 1)[-1]
+        if (".." in value.split("/") or value.startswith("/")
+                or re.match(r"(?i)^-+(?:c|e|eval|command|exec)(?:=|$)", arg)
+                or re.match(r"(?i)^-+[\w.-]*(?:token|password|secret|api[-_]?key|authorization)", arg)):
+            raise ValueError("Unsupported stdio path, execution option or credential flag")
+
+    env = config.get("env", {})
+    if not isinstance(env, dict) or len(set(map(str.lower, env))) != len(env):
+        raise ValueError("Invalid or duplicate stdio environment names")
+    for name, value in env.items():
+        if (not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", name) or not isinstance(value, str)
+                or not re.fullmatch(r"\$\{[A-Za-z_][A-Za-z0-9_]*\}", value)):
+            raise ValueError("Use variable references for stdio environment values")
+
+    cwd = config.get("cwd", ".")
+    if not isinstance(cwd, str):
+        raise ValueError("Expected a stdio working directory")
+    root, separator, rest = cwd.partition("/")
+    if root in (".", "${PLUGIN_ROOT}", "${PLUGIN_DATA}"):
+        if separator:
+            safe_path(rest)
+    else:
+        safe_path(cwd)
+    return {**config, "type": "stdio"}
+
+
 def mcp_config(tool, path, tree):
     """Only the pinned mcp.json is in scope, never adjacent files or live behavior."""
     entries = [e for e in tree["tree"] if e["path"] == f"{path}/mcp.json"]
@@ -144,6 +202,8 @@ def mcp_config(tool, path, tree):
             or servers.keys() != {key} or not re.fullmatch(ID_PART, key)):
         raise ValueError("Expected exactly the reviewed MCP server")
     config = servers[key]
+    if isinstance(config, dict) and config.get("type", "stdio") == "stdio":
+        return {"serverKey": key, **stdio_config(config)}
     if (not isinstance(config, dict) or config.keys() - {"type", "url", "headers"}
             or config.get("type") not in ("streamable-http", "sse")):
         raise ValueError("Unsupported MCP transport or options")

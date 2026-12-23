@@ -109,6 +109,56 @@ class AdapterTests(unittest.TestCase):
             self.run_conversion()
         self.github.repository.assert_not_called()
 
+    def setup_stdio(self, config):
+        self.manifest("mcp_json", "mcp.json", {"mcpServers": {"demo": config}})
+        self.row["serverId"] = "io.example/local"
+
+    @patch("adapter.subprocess.Popen", side_effect=AssertionError("unexpected process"))
+    def test_stdio_preserves_invocation_without_running_it(self, process):
+        for config in (
+            {"command": "demo-server"},
+            {"type": "stdio", "command": "npx", "args": ["-y", "@example/demo@1.2.3",
+             "--prebuilt=<database>", "--dir", "<folder>"], "env": {"API_KEY": "${DEMO_KEY}"},
+             "cwd": "${PLUGIN_DATA}/cache"},
+            {"command": "uvx", "args": ["demo-server==1.2.0"], "cwd": "./demo"},
+            {"command": "node", "args": ["server.js"], "cwd": "${PLUGIN_ROOT}"},
+            {"command": "python", "args": ["-m", "demo"], "cwd": "tools/demo"},
+        ):
+            with self.subTest(config=config):
+                self.setup_stdio(config)
+                approvals, evidence = self.run_conversion()
+                expected = {"date": self.row["date"], "serverId": "io.example/local",
+                            "config": {"type": "stdio", "serverKey": "demo", **config}}
+                self.assertEqual(approvals, {("mcp", "io.example--local.json"): expected})
+                self.assertEqual(evidence, [self.row])
+        process.assert_not_called()
+
+    def test_stdio_rejects_unsafe_or_ambiguous_config(self):
+        for change in (
+            {"command": None}, {"command": ""}, {"command": "npx demo"}, {"command": "/bin/demo"},
+            {"command": "cmd.exe"}, {"command": "bash", "args": ["-c", "demo"]},
+            {"command": "node", "args": ["-e", "demo"]}, {"type": None}, {"type": "sse"},
+            {"url": "https://example.org"}, {"headers": {}}, {"shell": False},
+            {"args": "--help"}, {"args": [1]}, {"args": ["${TOKEN}"]}, {"args": ["a\nb"]},
+            {"args": ["--api-key=literal"]}, {"args": ["--token", "secret"]},
+            {"args": ["../server.js"]}, {"args": ["--dir=/tmp"]},
+            {"command": "npx"}, {"command": "npx", "args": ["-y", "demo@latest"]},
+            {"command": "uvx", "args": ["demo"]},
+            {"env": []}, {"env": {"KEY": "literal"}}, {"env": {"KEY": "${KEY:-secret}"}},
+            {"env": {"A": "${A}", "a": "${A}"}}, {"env": {"BAD KEY": "${A}"}},
+            {"cwd": None}, {"cwd": "/tmp"}, {"cwd": "C:\\local"}, {"cwd": "../escape"},
+            {"cwd": "${HOME}"}, {"cwd": "${PLUGIN_DATA}/../escape"},
+        ):
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                self.setup_stdio({"type": "stdio", "command": "demo", **change})
+                self.run_conversion()
+
+    def test_stdio_requires_exact_reviewed_blob(self):
+        self.setup_stdio({"command": "demo"})
+        self.tree["tree"][0]["sha"] = "0" * 40
+        with self.assertRaises(ValueError):
+            self.run_conversion()
+
     def setup_mcp(self, **changes):
         config = {"type": "streamable-http", "url": "https://demo.example/mcp",
                   "headers": {"x-mcp-toolset": "CostManagement", "Authorization": "Bearer ${TOKEN}"},
