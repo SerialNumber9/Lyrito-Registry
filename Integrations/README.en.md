@@ -2,7 +2,7 @@
 
 [简体中文](README.md) · [Registry overview](../README.en.md)
 
-Lyrito maintainers can [stage version-specific Skill approvals for Eclipse AI Registry](eclipse-ai-registry/README.en.md) locally.
+Lyrito maintainers can [stage version-specific Skill, Plugin and MCP configuration approvals for Eclipse AI Registry](eclipse-ai-registry/README.en.md) locally.
 
 Copy [preview.ts](preview.ts) or [preview.py](preview.py) to add extension search to an app. To serve downloadable Skills, use [export.py](export.py) to verify signatures and withdrawals before publishing the generated directory.
 

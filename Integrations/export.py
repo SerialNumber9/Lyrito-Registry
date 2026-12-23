@@ -40,7 +40,7 @@ def digests(values):
     return set(values)
 
 
-def verified_skills(root: Path, state: Path):
+def verified_tools(root: Path, state: Path):
     # Use a trusted Lyrito checkout on PYTHONPATH, never code from the snapshot.
     from registry import catalog
 
@@ -76,7 +76,11 @@ def verified_skills(root: Path, state: Path):
     with tempfile.NamedTemporaryFile(dir=state.parent, delete=False) as fh:
         fh.write(json.dumps(updated).encode())
     Path(fh.name).replace(state)
-    return [t for t in tools if t["format_type"] == "skill_md" and t["provenance"]["sha256"] not in blocked]
+    return [t for t in tools if t["provenance"]["sha256"] not in blocked]
+
+
+def verified_skills(root: Path, state: Path):
+    return [t for t in verified_tools(root, state) if t["format_type"] == "skill_md"]
 
 
 def safe_path(path):

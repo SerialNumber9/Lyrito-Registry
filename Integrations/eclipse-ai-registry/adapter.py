@@ -1,4 +1,4 @@
-"""Stage manually selected Lyrito Skill approvals for Eclipse AI Registry."""
+"""Stage manually selected Lyrito approvals for Eclipse AI Registry."""
 import argparse
 from datetime import date
 from functools import lru_cache
@@ -6,12 +6,13 @@ import hashlib
 import json
 from pathlib import Path
 import re
+from urllib.parse import urlsplit
 import subprocess
 import sys
 import tempfile
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from export import safe_path, verified_skills
+from export import safe_path, verified_tools
 
 ORGANIZATION = {
     "id": "lyrito",
@@ -46,7 +47,12 @@ def visible_path(path):
     return path
 
 
-def content_hash(skill, path, tree):
+def git_blob(data):
+    header = b"blob " + str(len(data)).encode("ascii") + b"\0"
+    return hashlib.sha1(header + data).hexdigest()
+
+
+def content_hash(tool, path, tree):
     """Verify raw Git blobs first, then reproduce Eclipse's Linux directory hash."""
     if tree["truncated"] is not False:
         raise ValueError("Incomplete Git tree")
@@ -63,8 +69,9 @@ def content_hash(skill, path, tree):
             raise ValueError(f"Unsupported or duplicate Git entry: {relative}")
         expected[relative] = entry["sha"]
 
-    files = {"SKILL.md": skill["manifest_content"]}
-    for name, text in skill["extra_files"].items():
+    manifest = "SKILL.md" if tool["format_type"] == "skill_md" else "plugin.json"
+    files = {manifest: tool["manifest_content"]}
+    for name, text in tool["extra_files"].items():
         if name in files:
             raise ValueError(f"Duplicate file: {name}")
         files[visible_path(name)] = text
@@ -77,56 +84,148 @@ def content_hash(skill, path, tree):
     digest = hashlib.sha256()
     for name, text in sorted(files.items()):
         data = text.encode("utf-8")
-        blob = b"blob " + str(len(data)).encode("ascii") + b"\0" + data
-        if hashlib.sha1(blob).hexdigest() != expected[name]:
+        if git_blob(data) != expected[name]:
             raise ValueError(f"Git blob mismatch: {path}/{name}")
         digest.update(name.encode("utf-8"))
         digest.update(data)
     return digest.hexdigest()[:12]
 
 
-def convert(skills, selections, github):
+FORMATS = {
+    "skill_md": ("skills", "skillId"),
+    "agent_plugin_v1": ("plugins", "pluginId"),
+    "mcp_json": ("mcp", "serverId"),
+}
+ID_PART = r"[A-Za-z0-9][A-Za-z0-9._-]*"
+
+
+def unique_object(pairs):
+    result = dict(pairs)
+    if len(result) != len(pairs):
+        raise ValueError("Duplicate JSON key")
+    return result
+
+
+def manifest_object(tool):
+    obj = json.loads(tool["manifest_content"], object_pairs_hook=unique_object)
+    if not isinstance(obj, dict):
+        raise ValueError("Expected a JSON object")
+    return obj
+
+
+def identifier_for(tool, owner, row):
+    name = tool["name"]
+    fmt = tool["format_type"]
+    if fmt == "mcp_json":
+        identifier = row["serverId"]
+    else:
+        if fmt == "skill_md":
+            if len(name) > 64 or not re.fullmatch("[a-z0-9]+(-[a-z0-9]+)*", name):
+                raise ValueError(f"Invalid Skill name: {name}")
+        elif manifest_object(tool).get("name") != name:
+            raise ValueError("Plugin manifest name mismatch")
+        identifier = f"io.github.{owner.lower()}/{name}"
+    if ".." in identifier or not re.fullmatch(f"{ID_PART}/{ID_PART}", identifier):
+        raise ValueError("Invalid approval identifier")
+    return identifier
+
+
+def mcp_config(tool, path, tree):
+    """Only the pinned mcp.json is in scope, never adjacent files or live behavior."""
+    entries = [e for e in tree["tree"] if e["path"] == f"{path}/mcp.json"]
+    if (tree["truncated"] is not False or len(entries) != 1 or entries[0]["type"] != "blob"
+            or entries[0]["mode"] not in ("100644", "100755")
+            or entries[0]["sha"] != git_blob(tool["manifest_content"].encode("utf-8"))):
+        raise ValueError("Missing or changed mcp.json")
+    doc = manifest_object(tool)
+    servers = doc.get("mcpServers")
+    key = tool["name"]
+    if (doc.keys() - {"$schema", "mcpServers"} or not isinstance(servers, dict)
+            or servers.keys() != {key} or not re.fullmatch(ID_PART, key)):
+        raise ValueError("Expected exactly the reviewed MCP server")
+    config = servers[key]
+    if (not isinstance(config, dict) or config.keys() - {"type", "url", "headers"}
+            or config.get("type") not in ("streamable-http", "sse")):
+        raise ValueError("Unsupported MCP transport or options")
+    url = config.get("url")
+    if (not isinstance(url, str)
+            or not re.fullmatch(r"https://[A-Za-z0-9.-]+(?::[0-9]{1,5})?(?:/[A-Za-z0-9._~/-]*)?", url)):
+        raise ValueError("Expected an HTTPS endpoint without credentials, query or fragment")
+    endpoint = urlsplit(url)
+    if (endpoint.port == 0 or not endpoint.hostname or len(endpoint.hostname) > 253
+            or any(not re.fullmatch(r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?", label)
+                   for label in endpoint.hostname.split("."))):
+        raise ValueError("Invalid MCP hostname or port")
+    headers = config.get("headers", {})
+    if not isinstance(headers, dict) or len(set(map(str.lower, headers))) != len(headers):
+        raise ValueError("Invalid or duplicate MCP headers")
+    for header, value in headers.items():
+        if not re.fullmatch(r"[a-zA-Z0-9-]+", header) or not isinstance(value, str):
+            raise ValueError("Invalid MCP header")
+        if header.lower() == "x-mcp-toolset" and re.fullmatch(r"[\w.,-]+", value):
+            continue
+        if not re.fullmatch(r"(?:Bearer )?\$\{[A-Za-z_][A-Za-z0-9_]*\}", value):
+            raise ValueError("Use a variable reference for MCP credentials")
+    return {"serverKey": key, **config}
+
+
+def convert(tools, selections, github):
     if not isinstance(selections, list) or not selections:
-        raise ValueError("Select at least one exact Skill version")
-    available = {s["repo_url"]: s for s in skills if s["format_type"] == "skill_md"}
+        raise ValueError("Select at least one exact version")
+    available = {(t["repo_url"], t["provenance"]["sha256"]): t for t in tools}
     approvals, evidence = {}, {}
+    filenames, selected = set(), set()
     for row in selections:
-        if (not isinstance(row, dict) or row.keys() != {"repo_url", "sha256", "date"}
+        required = {"repo_url", "sha256", "date"}
+        if (not isinstance(row, dict) or not required <= row.keys()
                 or not all(isinstance(v, str) for v in row.values())):
             raise ValueError("Expected repo_url, sha256 and date strings")
         day = date.fromisoformat(row["date"])
         if day.isoformat() != row["date"] or day > date.today():
             raise ValueError("Use a valid, non-future YYYY-MM-DD approval date")
         url = row["repo_url"]
-        skill = available.get(url)
+        pin = (url, row["sha256"])
+        if pin in selected:
+            raise ValueError(f"Duplicate selection: {url}")
+        selected.add(pin)
+        tool = available.get(pin)
         match = PIN.fullmatch(url)
-        if not skill or not match or ".." in url:
-            raise ValueError(f"Unavailable or unpinned Skill: {url}")
+        if not tool or tool["format_type"] not in FORMATS or not match or ".." in url:
+            raise ValueError(f"Unavailable or unpinned version: {url}")
+        folder, field = FORMATS[tool["format_type"]]
         owner, repo, commit, path = match.groups()
-        visible_path(path)
         visible_path(repo)
-        proof = skill["provenance"]
-        if (proof["url"] != url or proof["sha256"] != row["sha256"]
-                or not re.fullmatch("[a-f0-9]{64}", row["sha256"])):
+        if folder == "mcp":
+            required.add("serverId")
+            safe_path(path)
+        else:
+            visible_path(path)
+        if row.keys() != required:
+            raise ValueError("Only MCP selections require a confirmed serverId")
+        proof = tool["provenance"]
+        if proof["url"] != url or not re.fullmatch("[a-f0-9]{64}", row["sha256"]):
             raise ValueError(f"Review pin mismatch: {url}")
-        name = skill["name"]
-        if len(name) > 64 or not re.fullmatch("[a-z0-9]+(-[a-z0-9]+)*", name):
-            raise ValueError(f"Invalid Skill name: {name}")
-        skill_id = f"io.github.{owner.lower()}/{name}"
-        if skill_id in approvals:
-            raise ValueError(f"Duplicate Skill ID: {skill_id}")
+        identifier = identifier_for(tool, owner, row)
+        filename = identifier.replace("/", "--") + ".json"
+        key = (folder, filename)
+        if (folder, filename.lower()) in filenames:
+            raise ValueError(f"Duplicate approval path: {folder}/{filename}")
+        filenames.add((folder, filename.lower()))
         slug = f"{owner}/{repo}"
         metadata = github.repository(slug)
         if (metadata["full_name"].lower() != slug.lower()
                 or metadata["id"] != proof["repository_id"]
                 or metadata["owner"]["id"] != proof["owner_id"]):
             raise ValueError(f"Repository identity changed: {slug}")
-        expected = content_hash(skill, path, github.tree(slug, commit))
-        approvals[skill_id] = {
-            "skillId": skill_id, "date": row["date"],
-            "source": {"url": f"https://github.com/{slug}.git", "path": path, "ref": commit},
-        }
-        evidence[skill_id] = {**row, "skillId": skill_id, "expectedContentHash": expected}
+        tree = github.tree(slug, commit)
+        approval = {field: identifier, "date": row["date"]}
+        evidence[key] = {**row, field: identifier}
+        if folder == "mcp":
+            approval["config"] = mcp_config(tool, path, tree)
+        else:
+            evidence[key]["expectedContentHash"] = content_hash(tool, path, tree)
+            approval["source"] = {"url": f"https://github.com/{slug}.git", "path": path, "ref": commit}
+        approvals[key] = approval
     return approvals, [evidence[key] for key in sorted(evidence)]
 
 
@@ -141,10 +240,11 @@ def stage(output, approvals, evidence):
     with tempfile.TemporaryDirectory(dir=output.parent) as temp:
         draft = Path(temp) / "draft"
         org = draft / "organization"
-        (org / "skills").mkdir(parents=True)
+        org.mkdir(parents=True)
         write_json(org / "organization.json", ORGANIZATION)
-        for skill_id, approval in approvals.items():
-            write_json(org / "skills" / (skill_id.replace("/", "--") + ".json"), approval)
+        for (folder, filename), approval in approvals.items():
+            (org / folder).mkdir(exist_ok=True)
+            write_json(org / folder / filename, approval)
         write_json(draft / "evidence.json", evidence)
         draft.rename(output)
 
@@ -157,12 +257,12 @@ def main():
     args = parser.parse_args()
     if args.output.exists():
         parser.error("Select a fresh output directory")
-    selections = json.loads(args.selection.read_bytes())
+    selections = json.loads(args.selection.read_bytes(), object_pairs_hook=unique_object)
     github = GitHub()
-    skills = verified_skills(args.snapshot, args.state)
-    approvals, evidence = convert(skills, selections, github)
+    tools = verified_tools(args.snapshot, args.state)
+    approvals, evidence = convert(tools, selections, github)
     stage(args.output, approvals, evidence)
-    print(f"Staged {len(approvals)} Skill(s) in {args.output}. Nothing published.")
+    print(f"Staged {len(approvals)} approval(s) in {args.output}. Nothing published.")
 
 
 if __name__ == "__main__":

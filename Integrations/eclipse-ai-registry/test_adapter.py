@@ -39,7 +39,7 @@ class AdapterTests(unittest.TestCase):
         expected = {"skillId": "io.github.acme/demo", "date": "2024-02-29",
                     "source": {"url": "https://github.com/acme/tools.git",
                                "path": "skills/demo", "ref": self.ref}}
-        self.assertEqual(approvals, {"io.github.acme/demo": expected})
+        self.assertEqual(approvals, {("skills", "io.github.acme--demo.json"): expected})
         self.assertEqual(evidence[0]["expectedContentHash"], hashlib.sha256(b"SKILL.mdabc").hexdigest()[:12])
         with tempfile.TemporaryDirectory() as temp:
             output = Path(temp) / "draft"
@@ -82,6 +82,88 @@ class AdapterTests(unittest.TestCase):
             self.row["repo_url"] = self.skill["repo_url"] = self.skill["provenance"]["url"] = url
             with self.assertRaises(ValueError):
                 self.run_conversion()
+
+    def manifest(self, fmt, filename, obj):
+        data = json.dumps(obj)
+        self.skill.update(format_type=fmt, manifest_content=data)
+        self.tree["tree"] = [blob(filename, data.encode())]
+
+    def test_plugin_checks_manifest_and_bundled_files(self):
+        self.manifest("agent_plugin_v1", "plugin.json", {"name": "demo"})
+        self.skill["extra_files"]["mcp.json"] = "{}"
+        self.tree["tree"].append(blob("mcp.json", b"{}"))
+        approvals, evidence = self.run_conversion()
+        expected = {"pluginId": "io.github.acme/demo", "date": self.row["date"],
+                    "source": {"url": "https://github.com/acme/tools.git",
+                               "path": "skills/demo", "ref": self.ref}}
+        self.assertEqual(approvals, {("plugins", "io.github.acme--demo.json"): expected})
+        data = b"mcp.json{}plugin.json" + self.skill["manifest_content"].encode()
+        self.assertEqual(evidence[0]["expectedContentHash"], hashlib.sha256(data).hexdigest()[:12])
+        self.tree["tree"][1] = blob("mcp.json", b"changed")
+        with self.assertRaises(ValueError):
+            self.run_conversion()
+
+    def test_plugin_identity_mismatch(self):
+        self.manifest("agent_plugin_v1", "plugin.json", {"name": "different"})
+        with self.assertRaises(ValueError):
+            self.run_conversion()
+        self.github.repository.assert_not_called()
+
+    def setup_mcp(self, **changes):
+        config = {"type": "streamable-http", "url": "https://demo.example/mcp",
+                  "headers": {"x-mcp-toolset": "CostManagement", "Authorization": "Bearer ${TOKEN}"},
+                  **changes}
+        self.manifest("mcp_json", "mcp.json", {"mcpServers": {"demo": config}})
+        self.row["serverId"] = "io.example/remote"
+        return config
+
+    def test_mcp_only_approves_config(self):
+        for transport in ("streamable-http", "sse"):
+            config = self.setup_mcp(type=transport)
+            self.tree["tree"].append(blob("other.txt", b"not in scope"))
+            approvals, evidence = self.run_conversion()
+            expected = {"date": self.row["date"], "serverId": "io.example/remote",
+                        "config": {"serverKey": "demo", **config}}
+            self.assertEqual(approvals, {("mcp", "io.example--remote.json"): expected})
+            self.assertEqual(evidence, [self.row])
+            with tempfile.TemporaryDirectory() as temp:
+                out = Path(temp) / "out"
+                stage(out, approvals, evidence)
+                file = out / "organization/mcp/io.example--remote.json"
+                self.assertEqual(json.loads(file.read_bytes()), expected)
+
+    def test_mcp_requires_explicit_unique_server_id(self):
+        self.setup_mcp()
+        for identifier in (None, "demo", "io.example/../bad", "io.example/a/b"):
+            row = {**self.row, "serverId": identifier}
+            if identifier is None:
+                del row["serverId"]
+            with self.subTest(identifier=identifier), self.assertRaises(ValueError):
+                convert([self.skill], [row], self.github)
+        self.github.repository.assert_not_called()
+        with self.assertRaises(ValueError):
+            convert([self.skill], [self.row, {**self.row, "serverId": "io.example/alias"}], self.github)
+
+    def test_mcp_rejects_unsupported_options_and_literal_credentials(self):
+        for change in ({"type": "stdio"}, {"type": "ws"}, {"command": "demo"},
+                       {"url": "http://demo.example"}, {"url": "https://user@demo.example"},
+                       {"url": "https://demo.example/?key=secret"}, {"url": "https://a..b"},
+                       {"url": "https://demo.example:65536"}, {"headers": {"Authorization": "Bearer secret"}},
+                       {"headers": {"X-Key": "${TOKEN}", "x-key": "${TOKEN}"}}):
+            self.setup_mcp(**change)
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                self.run_conversion()
+
+    def test_mcp_rejects_ambiguous_or_changed_source(self):
+        config = self.setup_mcp()
+        original = self.tree["tree"][0]
+        for entries in ([], [blob("mcp.json", b"changed")], [{**original, "mode": "120000"}]):
+            self.tree["tree"] = entries
+            with self.subTest(entries=entries), self.assertRaises(ValueError):
+                self.run_conversion()
+        self.manifest("mcp_json", "mcp.json", {"mcpServers": {"demo": config, "extra": config}})
+        with self.assertRaises(ValueError):
+            self.run_conversion()
 
     def test_identity_change(self):
         for change in ({"id": 3}, {"owner": {"id": 4}}, {"full_name": "acme/moved"}):

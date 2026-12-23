@@ -1,12 +1,14 @@
-# Stage Skill approvals for Eclipse AI Registry
+# Stage Skill, Plugin and MCP approvals for Eclipse AI Registry
 
 [简体中文](README.md) · [Integration guide](../README.en.md)
 
-Lyrito maintainers can stage explicitly selected Skill revisions locally. This tool does not register an organization, publish approvals or follow updates. Plugins, MCP servers, repository-root Skills and revocations are outside this adapter's scope.
+Lyrito maintainers can stage a mix of reviewed Skills, Plugins and MCP configurations locally. The adapter never creates an organization, publishes approvals, tracks updates or revokes previous approvals.
 
 ## Generate a draft
 
 Run from the Lyrito-Registry root with Python 3.10+, a trusted sibling Lyrito client checkout and the local GitHub CLI signed in as `SerialNumber9`. Create `../selection.json` and replace every placeholder. Copy `repo_url` and `provenance.sha256` from the signed catalog for each reviewed revision. Enter the actual approval date, which cannot be in the future.
+
+Keep only the entries you need. For MCP, replace `io.example/demo` with the exact `serverId` you verified in the MCP Registry. The local key in `mcpServers` becomes `config.serverKey`. The adapter checks the ID syntax only.
 
 ```json
 [
@@ -14,6 +16,17 @@ Run from the Lyrito-Registry root with Python 3.10+, a trusted sibling Lyrito cl
     "repo_url": "https://github.com/owner/repo/tree/<40-hex-commit>/skills/demo",
     "sha256": "<64-hex-Lyrito-provenance-sha256>",
     "date": "YYYY-MM-DD"
+  },
+  {
+    "repo_url": "https://github.com/owner/repo/tree/<40-hex-commit>/plugins/demo",
+    "sha256": "<64-hex-Lyrito-provenance-sha256>",
+    "date": "YYYY-MM-DD"
+  },
+  {
+    "repo_url": "https://github.com/owner/repo/tree/<40-hex-commit>/servers/demo",
+    "sha256": "<64-hex-Lyrito-provenance-sha256>",
+    "date": "YYYY-MM-DD",
+    "serverId": "io.example/demo"
   }
 ]
 ```
@@ -29,8 +42,20 @@ Use fresh snapshot and draft paths for each run. Reuse the protected `--state` f
 
 ## Before publishing
 
-1. The adapter reuses [signature and withdrawal checks](../export.py), compares owner and repository IDs, and verifies the complete file set and individual Git blobs at the pinned commit. Hidden paths, symlinks, submodules and truncated trees stop the entire batch. A license added by Lyrito from outside the source directory is excluded.
-2. Only `organization/` contains files for the organization repository, namely `organization.json` and `skills/*.json`. Keep `evidence.json` local. It records the Lyrito digest and expected Eclipse hash (first 12 hex digits of SHA-256 over sorted relative paths, each followed by its raw file bytes). The [approval schema](https://github.com/eclipsefdn-ai-registry/ai-registry-core/blob/75ddba11fbab5c147d3fd5ff4070457a7639e57f/schemas/skill-approval.schema.json) excludes extra hash and report fields.
-3. After organization approval, check existing IDs, sources and approvals. Merge the contents of `organization/` into a working branch of the organization repository, run Eclipse's `npm run validate:local` and review the diff before a separate submission. Check the resulting feed's attribution, commit and `contentHash` after publication. Existing approvals need separate withdrawal handling.
+The adapter reuses the [signature and withdrawal checks](../export.py) and verifies repository and owner IDs at the selected source. A failed check or duplicate output path stops the entire batch.
+
+| Output under `organization/` | What the approval covers |
+| --- | --- |
+| `skills/*.json` | The complete Skill directory at the pinned commit, including `SKILL.md`. |
+| `plugins/*.json` | The complete Plugin directory at the pinned commit. The name in `plugin.json` must match the reviewed name. |
+| `mcp/*.json` | One server configuration from the exact `mcp.json` blob. No adjacent files or runtime behavior are covered. |
+
+Skills and Plugins must be in subdirectories. The adapter checks the entire file list and each Git blob. Hidden paths, symlinks, submodules and truncated trees are rejected. A license added by Lyrito from outside the directory is excluded.
+
+MCP supports HTTPS `streamable-http` and `sse` only. URLs cannot contain user credentials, queries or fragments. Use `${TOKEN}` or `Bearer ${TOKEN}` for header values. Only `x-mcp-toolset` accepts a limited literal value. Check the endpoint and access scope separately. The adapter never contacts the server.
+
+Keep `evidence.json` local. It records each source and Lyrito digest. For Skills and Plugins it also records the expected Eclipse `contentHash` (first 12 hex digits of SHA-256 over sorted relative paths, each followed by its raw file bytes). MCP exports the configuration itself.
+
+After organization approval, compare IDs, sources and existing approvals against the [Eclipse schemas](https://github.com/eclipsefdn-ai-registry/ai-registry-core/tree/75ddba11fbab5c147d3fd5ff4070457a7639e57f/schemas). Merge only the contents of `organization/` into a working branch of the organization repository. Run `npm run validate:local` there and inspect the diff before submitting separately. Verify the published commit and hash or MCP configuration in the feed.
 
 Run offline tests with `python -B -m unittest discover -s Integrations/eclipse-ai-registry`.

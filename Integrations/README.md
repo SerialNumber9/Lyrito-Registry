@@ -2,7 +2,7 @@
 
 [English](README.en.md) · [返回 Registry](../README.md)
 
-Lyrito 维护者可用 [Eclipse AI Registry 适配器](eclipse-ai-registry/README.md) 在本地生成指定版本的 Skill 审批草稿。
+Lyrito 维护者可用 [Eclipse AI Registry 适配器](eclipse-ai-registry/README.md) 在本地生成指定版本的 Skill、Plugin 和 MCP 配置审批草稿。
 
 要在应用里加一个扩展搜索框，可以直接复制 [preview.ts](preview.ts) 或 [preview.py](preview.py)。要给 Agent 提供可下载的 Skill，先用 [export.py](export.py) 校验签名和撤回记录，再发布生成的目录。
 
