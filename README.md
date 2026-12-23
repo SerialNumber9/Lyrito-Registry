@@ -51,7 +51,7 @@
 
 仓库身份和扩展版本须同时获批。PINS 固定仓库和所有者数字 ID，[版本清单](packages.json) 按固定提交和包路径登记正文及全部附件的 SHA-256。新包和新提交必须单独审核，采集器仅构建已批准的版本。
 
-先执行 `git pull --ff-only`，将 `PYTHONPATH` 指向 Lyrito 源码根目录。`python catalog.py` 只写入 `candidates/`。Agent 复核后，在安装了 cryptography 的可信本机环境运行 `python -I sign_sources.py` 和 `python -m unittest test_sources test_catalog`。将来源变更、候选文件、[正式目录](upstream.json)、[卡片](cards.json) 和 [签名](sources.json) 一起提交。签名有效期 180 天，内容不变时仅在最后 7 天内续签。私钥仅保存在本机 `%LOCALAPPDATA%\Lyrito-Keys\sources.pem`，禁止上传或交给 Actions。
+审核并上架请按 [Agent 签名与发布指南](AGENTS.md) 操作。普通新增由同一 Agent 完成审核、签名和远端验签。仅用户举报的疑似恶意扩展交人工裁决。
 4. Lyrito 打包时获取最新目录，首次启动即可离线浏览。之后客户端在启动时检查更新，成功后六小时内不重复请求。
 
 ## 来源核验与安全分级

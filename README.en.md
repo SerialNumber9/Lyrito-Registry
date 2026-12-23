@@ -34,7 +34,7 @@ The audit covers the reviewed files. It does not carry over to newer upstream ve
 
 ## Daily updates
 
-[GitHub Actions](https://github.com/SerialNumber9/Lyrito-Registry/actions/workflows/ingest-registry.yml) runs at 22:00 UTC+0, subject to queue delays. It pins [upstream sources](catalog.py) to commits, checks licenses and files without running tool code, removes duplicates and excludes withdrawn versions. Tests must pass before publishing [packages](upstream.json) and [preview cards](cards.json) together.
+[GitHub Actions](https://github.com/SerialNumber9/Lyrito-Registry/actions/workflows/ingest-registry.yml) runs at 22:00 UTC+0, subject to queue delays. It pins [upstream sources](catalog.py) to commits, checks licenses and files without running tool code, removes duplicates and excludes withdrawn versions. CI produces candidates only. Publication requires local verification and signing.
 
 Each desktop build downloads an offline snapshot. The app checks on startup and caches successful updates for six hours.
 
@@ -62,4 +62,4 @@ Clone both repositories side by side. From Lyrito-Registry, run the [PowerShell 
 
 ## Publishing a snapshot
 
-Set `PYTHONPATH` to the Lyrito source root. `python catalog.py` writes to `candidates/`. An agent reviews each version and the full diff. User reports of malicious extensions require human review. On a trusted local machine, `python -I sign_sources.py` checks private advisories via gh and validates the candidate before promotion. Run `python -m unittest test_sources test_catalog` and commit the candidate, source changes, upstream.json, cards.json and sources.json together. Keep signing keys out of CI.
+Follow the [agent signing and publishing guide](AGENTS.md). The same agent can review a version, sign locally and verify the published commit. User reports of malicious extensions require human review.
