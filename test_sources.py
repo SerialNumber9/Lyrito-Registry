@@ -6,17 +6,16 @@ from sign_sources import DOMAIN, PUBLIC, ROOT, Ed25519PublicKey, reviewed
 
 
 class SourceTests(unittest.TestCase):
-    def test_approval(self):
-        from sign_sources import capabilities, confirm
+    def test_reports(self):
+        from sign_sources import check_reports, gate
         from unittest.mock import patch
-        self.assertEqual(capabilities(dict(manifest_content="Read", extra_files={"x":"token upload"})),
-                         {"credentials", "network"})
-        with patch("sys.stdin.isatty", return_value=False), self.assertRaises(ValueError):
-            confirm({}, {})
-        with patch.dict("os.environ", {"CI": ""}), patch("sys.stdin.isatty", return_value=True), patch(
-            "builtins.input", side_effect=lambda msg: msg.split()[-1].rstrip(":")
-        ):
-            confirm(reviewed(), reviewed())
+        with patch.dict("os.environ", {"CI":"true"}), self.assertRaises(ValueError):
+            gate({})
+        packages = {"https://github.com/org/repo/tree/abc/test": "a"*64}
+        for message in [*packages, *packages.values(), "unknown"]:
+            with self.assertRaises(ValueError):
+                check_reports([dict(state="triage", description=message)], packages)
+        check_reports([dict(state="closed", description="a"*64)], packages)
 
     def test_published_policy(self):
         env = json.loads((ROOT / "sources.json").read_bytes())
@@ -29,7 +28,11 @@ class SourceTests(unittest.TestCase):
         policy = json.loads(env["payload"])
         self.assertGreater(policy.pop("version"), 0)
         self.assertGreater(policy.pop("expires"), time.time())
-        self.assertEqual(policy, json.loads(json.dumps(reviewed())))
+        from sign_sources import validate
+        from catalog import card_for
+        data = (ROOT / "upstream.json").read_bytes()
+        self.assertEqual(policy, validate(data, policy["repositories"], policy["packages"]))
+        self.assertEqual(json.loads((ROOT / "cards.json").read_bytes()), [card_for(t) for t in json.loads(data)])
 
     def test_reject_unapproved_changes(self):
         from tempfile import TemporaryDirectory
@@ -39,13 +42,14 @@ class SourceTests(unittest.TestCase):
             for name in ("catalog.py", "withdrawals.json", "packages.json"):
                 (Path(d) / name).write_bytes((ROOT / name).read_bytes())
             for change in ("content", "identity", "missing"):
-                tools = json.loads((ROOT / "upstream.json").read_bytes())
+                tools = json.loads((ROOT / "candidates/upstream.json").read_bytes())
                 if change == "content":
                     tools[0]["manifest_content"] += "changed"
                 elif change == "identity":
                     tools[0]["provenance"]["repository_id"] += 1
                 else:
                     tools.pop()
-                (Path(d) / "upstream.json").write_text(json.dumps(tools), encoding="utf8")
+                (Path(d) / "candidates").mkdir(exist_ok=True)
+                (Path(d) / "candidates/upstream.json").write_text(json.dumps(tools), encoding="utf8")
                 with self.subTest(change=change), self.assertRaises(ValueError):
                     reviewed()

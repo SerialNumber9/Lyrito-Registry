@@ -44,11 +44,11 @@ class CatalogTest(unittest.TestCase):
             self.assertRaises(ValueError, catalog.verify_source, repo, dict(info, **change))
 
     def test_snapshot(self):
-        tools = json.loads((catalog.ROOT / "upstream.json").read_text("utf8"))
+        tools = json.loads((catalog.ROOT / "candidates" / "upstream.json").read_text("utf8"))
         self.assertEqual({t["repo_url"]: t["provenance"]["sha256"] for t in tools}, catalog.PACKAGES)
         formats = {"skill_md":"SKILL.md","mcp_json":"mcp.json","agent_plugin_v1":"plugin.json"}
         self.assertEqual(catalog.required_formats(catalog.revoked_versions()), {t["format_type"] for t in tools})
-        cards = json.loads((catalog.ROOT / "cards.json").read_text("utf8"))
+        cards = json.loads((catalog.ROOT / "candidates" / "cards.json").read_text("utf8"))
         self.assertEqual(len(cards),len(tools))
         revoked = catalog.revoked_versions()
         seen = set()
@@ -63,6 +63,7 @@ class CatalogTest(unittest.TestCase):
             rid, oid, official = catalog.PINS[repo]
             self.assertEqual(t["provenance"], dict(repository_id=rid, owner_id=oid,
                              official=official, url=t["repo_url"], sha256=digest))
+            self.assertEqual(card, catalog.card_for(t))
             self.assertEqual(card["provenance"], t["provenance"])
             self.assertNotIn(digest, revoked)
             self.assertEqual(card["version_digest"], digest)

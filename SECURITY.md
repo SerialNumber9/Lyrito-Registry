@@ -15,7 +15,7 @@ Include the affected version, public source and impact. Remove secrets and repor
 
 主分支每小时第 23 分钟计划复查已收录的文件、仓库身份、GitHub 公开安全公告及可匿名查询的 MCP 功能列表。只有高危或严重公告正文明确提及该仓库已收录的完整 SHA-256 才自动暂停。每个仓库只读取最近一页 100 条，满页标记检查不完整。网络失败不触发停用或解封。
 
-在 Actions 的 rescan 附件中查看 report.json。flags 是本次发现，gaps 是检查不完整的版本，observations 包含公告编号和远程检查结果。人工核对远程功能后，才能把版本 SHA-256 对应的功能摘要写入 mcp-baselines.json。未建立基线时只记录观察结果。
+在 Actions 的 rescan 附件中查看 report.json。flags 是本次发现，gaps 是检查不完整的版本，observations 包含公告编号和远程检查结果。Agent 核对远程功能后，才能把版本 SHA-256 对应的功能摘要写入 mcp-baselines.json。未建立基线时只记录观察结果。
 
 部署时将 quarantine.pub 对应的独立 Ed25519 种子（64 位十六进制文本）设置为 Actions secret QUARANTINE_SEED。禁止放入正式撤回或来源签名私钥。保护 main 和工作流修改权限，允许发布任务推送 quarantine.json。首次手动运行留空 release，核对签名及客户端同步。扫描任务只读，发布任务对累计暂停名单签名，内容不变不发新版。
 

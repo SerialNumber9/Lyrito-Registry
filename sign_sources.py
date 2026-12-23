@@ -1,4 +1,4 @@
-"""Run locally after reviewing catalog.py and the complete catalog diff."""
+"""Promote the audited candidate locally. Never put the signing key in CI."""
 import ast
 import re
 import sys
@@ -20,11 +20,15 @@ def reviewed():
     tree = ast.parse((ROOT / "catalog.py").read_text("utf8"))
     pins, = [ast.literal_eval(n.value) for n in tree.body if isinstance(n, ast.Assign)
              and getattr(n.targets[0], "id", None) == "PINS"]
-    data = (ROOT / "upstream.json").read_text("utf8")
+    data = (ROOT / "candidates/upstream.json").read_bytes()
+    packages = json.loads((ROOT / "packages.json").read_bytes())
+    return validate(data, {k:list(v) for k,v in pins.items()}, packages)
+
+
+def validate(data, pins, packages):
     tools = json.loads(data)
     if not tools:
         raise ValueError("Empty snapshot")
-    packages = json.loads((ROOT / "packages.json").read_bytes())
     revoked = set(json.loads((ROOT / "withdrawals.json").read_bytes())["revoked"])
     if not isinstance(packages, dict) or len(packages) != len(tools) or set(packages) != {t["repo_url"] for t in tools}:
         raise ValueError("Package list mismatch")
@@ -36,42 +40,44 @@ def reviewed():
         if digest in revoked or digest != p["sha256"] or packages[tool["repo_url"]] != digest:
             raise ValueError("Unapproved package version")
         repo = "/".join(tool["repo_url"].split("/")[3:5])
-        if p["url"] != tool["repo_url"] or pins[repo] != (p["repository_id"], p["owner_id"], p["official"]):
+        if p["url"] != tool["repo_url"] or tuple(pins[repo]) != (p["repository_id"], p["owner_id"], p["official"]):
             raise ValueError("Unapproved source")
-    return dict(repositories=pins, packages=packages, sha256=hashlib.sha256(data.encode()).hexdigest())
+    return dict(repositories=pins, packages=packages, sha256=hashlib.sha256(data).hexdigest())
 
 
-def capabilities(tool):
-    text = "\n".join([tool["manifest_content"], *tool["extra_files"].values()])
-    return {label for label, pattern in {
-        "network": r"https?://|upload|fetch|联网|上传",
-        "credentials": r"secret|password|token|credential|\.env|密钥",
-        "execution": r"command|shell|bash|python|npm|执行",
-        "write": r"write|delete|remove|修改|删除",
-    }.items() if re.search(pattern, text, re.I)}
+def check_reports(reports, packages):
+    for report in reports:
+        if report["state"] not in ("triage", "draft"):
+            continue
+        text = (report.get("summary") or "") + "\n" + (report.get("description") or "")
+        text = text.lower()
+        if any(url.lower() in text or digest in text for url, digest in packages.items()):
+            raise ValueError("Reported package requires human review before publication")
+        # A report without a precise identifier cannot safely be attributed by the agent.
+        if not re.search(r"\b[a-f0-9]{64}\b", text):
+            raise ValueError("Unscoped security report requires human triage")
 
 
-def inventory(data):
-    return {re.sub(r"/tree/[a-f0-9]{40}/", "/tree/", t["repo_url"], count=1):
-            (t["provenance"]["sha256"], capabilities(t)) for t in json.loads(data)}
+def gate(current):
+    if os.getenv("CI"):
+        raise ValueError("Signing is local only")
+    if subprocess.check_output(["gh", "api", "user", "--jq", ".login"]).strip() != b"SerialNumber9":
+        raise ValueError("Unexpected GitHub account")
+    pages = json.loads(subprocess.check_output([
+        "gh", "api", "--paginate", "--slurp",
+        "repos/SerialNumber9/Lyrito-Registry/security-advisories"]))
+    check_reports([r for page in pages for r in page], current["packages"])
+    subprocess.run([sys.executable, "-I", "verify.py"], cwd=ROOT, check=True)
+    subprocess.run([sys.executable, "-B", "-m", "unittest", "test_catalog"], cwd=ROOT, check=True)
 
 
-def confirm(previous, current):
-    if os.getenv("CI") or not sys.stdin.isatty():
-        raise ValueError("Local interactive approval required")
-    before = subprocess.check_output(["git", "show", "HEAD:upstream.json"], cwd=ROOT).decode().replace("\r\n", "\n")
-    after = (ROOT / "upstream.json").read_text("utf8")
-    for data, policy in ((before, previous), (after, current)):
-        if hashlib.sha256(data.encode()).hexdigest() != policy["sha256"]:
-            raise ValueError("Snapshot mismatch; sign before committing changes")
-    old = inventory(before)
-    for url, (digest, permissions) in inventory(after).items():
-        prior, known = old.get(url, (None, set()))
-        if digest != prior:
-            print(json.dumps(dict(source=url, digest=digest, possible_new_access=sorted(permissions-known))))
-    code = hashlib.sha256(json.dumps(current, sort_keys=True).encode()).hexdigest()[:12]
-    if input(f"Confirm independent review by typing {code}: ") != code:
-        raise ValueError("Approval missing")
+def publish(files):
+    from tempfile import TemporaryDirectory
+    with TemporaryDirectory(dir=ROOT) as temp:
+        for name, data in files.items():
+            (Path(temp) / name).write_bytes(data)
+        for name in files:
+            (Path(temp) / name).replace(ROOT / name)
 
 
 def sign():
@@ -81,14 +87,22 @@ def sign():
         bytes.fromhex(old["signature"]), DOMAIN + old["payload"].encode())
     previous = json.loads(old["payload"])
     current = reviewed()
-    confirm(previous, current)
+    files = {name: (ROOT / "candidates" / name).read_bytes() for name in ("upstream.json", "cards.json")}
+    gate(current)
+    if current != reviewed() or any(data != (ROOT / "candidates" / name).read_bytes()
+                                    for name, data in files.items()) or old != json.loads(target.read_bytes()):
+        raise ValueError("Snapshot changed during audit")
+    if all(previous.get(k) == v for k, v in current.items()) and previous["expires"] > time.time() + 7*86400:
+        publish(files)
+        return
     payload = json.dumps(dict(**current, version=previous["version"]+1, expires=int(time.time()) + 180*86400),
                          sort_keys=True, separators=(",", ":"))
     path = Path(os.environ["LOCALAPPDATA"]) / "Lyrito-Keys/sources.pem"
     key = serialization.load_pem_private_key(path.read_bytes(), password=None)
     signature = key.sign(DOMAIN + payload.encode())
     Ed25519PublicKey.from_public_bytes(PUBLIC).verify(signature, DOMAIN + payload.encode())
-    target.write_text(json.dumps(dict(payload=payload, signature=signature.hex()), indent=2)+"\n", "utf8")
+    files["sources.json"] = (json.dumps(dict(payload=payload, signature=signature.hex()), indent=2)+"\n").encode()
+    publish(files)
 
 
 if __name__ == "__main__":

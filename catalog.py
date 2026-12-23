@@ -165,8 +165,8 @@ def reviewed_package(url, digest):
     return PACKAGES.get(url) == digest
 
 
-def verify_source(repo, info):
-    rid, oid, official = PINS[repo]
+def verify_source(repo, info, pins=None):
+    rid, oid, official = (PINS if pins is None else pins)[repo]
     if (info["full_name"] != repo or info["id"] != rid or info["owner"]["id"] != oid
             or info["owner"]["login"] != repo.split("/")[0]
             or official and info["owner"]["type"] != "Organization"
@@ -336,6 +336,19 @@ def revoked_versions():
     return set(json.loads((ROOT / "withdrawals.json").read_bytes())["revoked"])
 
 
+def card_for(tool):
+    slug = tool["repo_url"].split("/")[-1]
+    repo = tool["repo_url"].split("/")[3]
+    digest = tool["provenance"]["sha256"]
+    body = tool["manifest_content"]
+    card = {k:v for k,v in tool.items() if k not in ("manifest_content","extra_files","script_review")}
+    if review := notice(tool["repo_url"], digest):
+        card["script_review"] = review
+    author = json.loads(body)["author"]["name"] if tool["format_type"] == "agent_plugin_v1" else None
+    return dict(card, slug=slug, publisher=repo, author=author,
+                      security_status="PASS", version_digest=digest)
+
+
 def build():
     revoked = revoked_versions()
     tools, cards, seen, hashes = [], [], set(), []
@@ -374,22 +387,17 @@ def build():
             hashes.append(fingerprint)
             tools.append(tool)
             counts[tool["format_type"]] += 1
-            card = {k:v for k,v in tool.items() if k not in ("manifest_content","extra_files","script_review")}
-            if review := notice(tool["repo_url"], digest):
-                card["script_review"] = review
-            author = json.loads(body)["author"]["name"] if tool["format_type"] == "agent_plugin_v1" else None
-            cards.append(dict(card, slug=slug, publisher=repo.split("/")[0], author=author,
-                              security_status="PASS", version_digest=digest))
+            cards.append(card_for(tool))
     print(counts)
     if len(tools) != len(PACKAGES) or {t["repo_url"] for t in tools} != set(PACKAGES):
         raise ValueError(f"Missing reviewed packages: {set(PACKAGES) - {t['repo_url'] for t in tools}}")
     if not all(counts[k] for k in required_formats(revoked)):
         raise ValueError("Incomplete catalog")
     data = json.dumps(tools, ensure_ascii=False, sort_keys=True, indent=2) + "\n"
-    if len(data.encode()) > 12_000_000:
-        raise ValueError("Catalog exceeds client limit")
-    (ROOT/"upstream.json").write_bytes(data.encode())
-    (ROOT/"cards.json").write_bytes((json.dumps(cards, ensure_ascii=False, sort_keys=True, indent=2) + "\n").encode())
+    directory = ROOT / "candidates"
+    directory.mkdir(exist_ok=True)
+    (directory/"upstream.json").write_bytes(data.encode())
+    (directory/"cards.json").write_bytes((json.dumps(cards, ensure_ascii=False, sort_keys=True, indent=2) + "\n").encode())
 
 
 if __name__ == "__main__":

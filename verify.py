@@ -1,4 +1,4 @@
-import json, subprocess, tempfile, re
+import shutil, json, subprocess, tempfile, re
 from pathlib import Path
 
 key = Path("public/key.txt").read_text().strip()
@@ -16,5 +16,10 @@ with tempfile.TemporaryDirectory() as tmp:
     (root/"key").write_bytes(bytes.fromhex("302a300506032b6570032100"+key))
     (root/"sig").write_bytes(bytes.fromhex(env["signature"]))
     (root/"msg").write_bytes(("lyrito-feed-v1\n"+env["payload"]).encode())
-    subprocess.run(["openssl","pkeyutl","-verify","-rawin","-pubin","-keyform","DER",
+    if shutil.which("openssl") is None:
+        from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
+        Ed25519PublicKey.from_public_bytes(bytes.fromhex(key)).verify(
+            (root/"sig").read_bytes(), (root/"msg").read_bytes())
+    else:
+        subprocess.run(["openssl","pkeyutl","-verify","-rawin","-pubin","-keyform","DER",
                     "-inkey","key","-sigfile","sig","-in","msg"],cwd=root,check=True)

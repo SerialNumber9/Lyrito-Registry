@@ -39,6 +39,6 @@ jobs:
         with:
           name: catalog-candidate
           path: |
-            upstream.json
-            cards.json
+            candidates/upstream.json
+            candidates/cards.json
           retention-days: 14

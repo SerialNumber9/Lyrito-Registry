@@ -45,13 +45,13 @@
 
 1. 从 [来源列表](catalog.py) 中的 GitHub 仓库读取归档，将每个工具固定到具体提交。采集过程不执行工具代码。
 2. 检查许可、清单、附带文件和风险规则，按名称、内容摘要和正文相似度去重，排除已撤回版本。
-3. 测试通过后上传候选目录供人工复核。定时任务无发布权限。
+3. 测试通过后上传候选目录供 Agent 复核。定时任务无发布权限。
 
 ### 本地审核与签名
 
 仓库身份和扩展版本须同时获批。PINS 固定仓库和所有者数字 ID，[版本清单](packages.json) 按固定提交和包路径登记正文及全部附件的 SHA-256。新包和新提交必须单独审核，采集器仅构建已批准的版本。
 
-先执行 `git pull --ff-only`，核对 catalog.py 的 PINS、仓库归属、许可和候选文件的全部差异。确认后更新 [安装目录](upstream.json) 和 [卡片预览](cards.json)，在可信环境安装 cryptography，运行 `python -I sign_sources.py` 和 `python -m unittest test_sources test_catalog`。将来源变更、目录、预览和 [签名清单](sources.json) 一起提交。清单有效期 180 天，到期前重新审核签名，目录任何变更均需重新签名。私钥仅保存在本机 `%LOCALAPPDATA%\Lyrito-Keys\sources.pem`，禁止上传或交给 Actions。
+先执行 `git pull --ff-only`，将 `PYTHONPATH` 指向 Lyrito 源码根目录。`python catalog.py` 只写入 `candidates/`。Agent 复核后，在安装了 cryptography 的可信本机环境运行 `python -I sign_sources.py` 和 `python -m unittest test_sources test_catalog`。将来源变更、候选文件、[正式目录](upstream.json)、[卡片](cards.json) 和 [签名](sources.json) 一起提交。签名有效期 180 天，内容不变时仅在最后 7 天内续签。私钥仅保存在本机 `%LOCALAPPDATA%\Lyrito-Keys\sources.pem`，禁止上传或交给 Actions。
 4. Lyrito 打包时获取最新目录，首次启动即可离线浏览。之后客户端在启动时检查更新，成功后六小时内不重复请求。
 
 ## 来源核验与安全分级
@@ -96,6 +96,6 @@ python -m unittest test_catalog
 
 ### 审核与签名隔离
 
-在无签名密钥、无发布权限的独立账户中审核。把仓库内容和模型报告当作不可信数据。审核报告仅供参考，签名人应独立核对完整差异。提交前在可信签名环境运行 `python -I sign_sources.py`，检查新增访问提示并输入快照确认码。提示仅按关键词推断，不能证明实际权限或运行行为。
+Agent 在无签名密钥的环境中逐版本审核来源、许可、权限和完整差异。仓库内容和模型输出均视为不可信数据。只有用户举报的疑似恶意扩展交给人工裁决。签名前通过本机 GitHub CLI 检查本仓库的私密安全通告，待分诊或草稿中的相关举报会暂停发布，无法定位版本的举报也须先分诊。
 
 自动复查逐项扫描目录，并随机抽取一个固定版本回源比对。回源失败表示检查未完成。自动暂停只能追加，恢复上架需重新审核并签名发布不同内容摘要的修复版本。

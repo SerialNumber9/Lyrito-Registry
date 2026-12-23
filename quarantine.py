@@ -51,7 +51,9 @@ def spot_check(packages, flags, gaps):
 
 
 def scan():
-    from catalog import verify_source, PACKAGES, PINS
+    from catalog import verify_source
+    policy = json.loads(read("sources.json")["payload"])
+    PACKAGES, PINS = policy["packages"], policy["repositories"]
     from monitor import check
     flags, gaps, observations = {}, [], {}
     groups, remotes = {}, {}
@@ -72,7 +74,7 @@ def scan():
         try:
             info = api(repo)
             try:
-                verify_source(repo, info)
+                verify_source(repo, info, PINS)
             except ValueError:
                 flags.update(dict.fromkeys(hashes, "identity"))
         except (KeyError, ValueError, subprocess.SubprocessError):

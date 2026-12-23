@@ -59,3 +59,7 @@ Clone both repositories side by side. From Lyrito-Registry, run the [PowerShell 
 ## License
 
 [AGPL-3.0-only](LICENSE) covers the collector. Third-party packages retain their own licenses.
+
+## Publishing a snapshot
+
+Set `PYTHONPATH` to the Lyrito source root. `python catalog.py` writes to `candidates/`. An agent reviews each version and the full diff. User reports of malicious extensions require human review. On a trusted local machine, `python -I sign_sources.py` checks private advisories via gh and validates the candidate before promotion. Run `python -m unittest test_sources test_catalog` and commit the candidate, source changes, upstream.json, cards.json and sources.json together. Keep signing keys out of CI.
