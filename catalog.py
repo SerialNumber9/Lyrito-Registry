@@ -9,6 +9,7 @@ import urllib.request
 from collections import Counter
 from pathlib import Path
 
+from monitor import endpoint
 from registry.mcp import RULES, validate
 from registry.dedup import compute_simhash, hamming_distance
 from registry.scanner import scan_content
@@ -22,8 +23,146 @@ PINS = {
     "anthropics/skills": (1061953414, 76263028, True),
     "mattpocock/skills": (1148788086, 28293365, False),
     "microsoft/skills": (1135891523, 6154722, True),
+    "expo/skills": (1106846196, 12504344, False),
+    "supabase/agent-skills": (1135501937, 54469796, False),
+    "vuejs-ai/skills": (1138832642, 257730754, False),
+    "obra/superpowers": (1073224795, 45416, False),
+    "exa-labs/exa-mcp-server": (895291604, 77906174, False),
+    "Ootto-AI/claude-content-skills": (1269308901, 291998002, False),
+    "dembrandt/dembrandt-skills": (1215063486, 247836031, False),
+    "tjboudreaux/cc-thinking-skills": (1144007363, 11684, False),
+    "upstash/context7": (955620917, 74989412, False),
+    "vercel-labs/skills": (1134543109, 108547162, False),
+    "Ryze-AI-Adgent/open-seo-mcp-claude-skills": (1350978527, 239315082, False),
+    "Gentleman-Programming/gentle-ai": (1168900408, 97131605, False),
+    "tigerless-labs/autoharness": (1264396304, 285825190, False),
+    "getsentry/MobileBuildMCP": (945551361, 1396951, False),
+    "BuilderIO/skills": (1265265111, 35700027, False),
+    "plannotator/effective-html": (1264478656, 287026406, False),
+    "nowork-studio/notfair-plugin": (1193374549, 151400691, False),
+    "bytebase/dbhub": (945530209, 74386897, False),
+    "bergside/awesome-design-skills": (1176668188, 109292896, False),
+    "oh-my-mermaid/oh-my-mermaid": (1188669909, 270088729, False),
+    "video-db/call.md": (1166606658, 153916972, False),
+    "coldteadotai/pr-lens": (1341067556, 271766966, False),
+    "atomicstrata/llm-wiki-compiler": (1202251960, 272133849, False),
+    "Leanmcp/gateway-skills": (1197038350, 213257354, False),
+    "autoclaw-cc/xiaohongshu-skills": (1171809521, 265326612, False),
+    "caldoai/skills": (1433651946, 334614683, False),
+    "TubeLabHQ/youtube-research-skills": (1446179806, 352587982, False),
+    "OpenRaiser/NanoResearch": (1184170771, 239348636, False),
+    "repowise-dev/claude-code-prompts": (1198155461, 271941743, False),
+    "nagi-studio/skills": (1319470283, 269343203, False),
+    "nexu-io/codex-slides": (1296366949, 263625318, False),
+    "duckdb/duckdb-skills": (1177695121, 82039556, False),
+    "analogjs/angular-skills": (1140971571, 96443982, False),
+    "amd/skills": (1204992108, 430818, False),
+    "tavily-ai/skills": (1140169825, 170207473, False),
+    "Aperivue/medsci-skills": (1202576122, 273019793, False),
+    "uizze/uizze": (1301842069, 307993953, False),
+    "firecrawl/firecrawl-claude-plugin": (1124875364, 135057108, False),
+    "Superior-Trade/superior-skills": (1175742612, 263848863, False),
+    "glifxyz/glif-mcp-server": (933381486, 119348676, False),
+    "Cassette-Editor/oh-my-cassette": (1265161922, 305056608, False),
+    "aahl/skills": (1153296568, 33683650, False),
+    "DietrichGebert/ponytail": (1266797999, 137048761, False),
+    "dreammis/social-auto-upload": (727109010, 12542216, False),
+    "AgriciDaniel/claude-obsidian": (1203670949, 223140489, False),
+    "yusufkaraaslan/Skill_Seekers": (1078319457, 11597362, False),
+    "epoko77-ai/im-not-ai": (1220000506, 252882157, False),
+    "Jakeschincariol/founder-skill": (1408082051, 196724947, False),
+    "onehumanbeing/esp32-iphone-agent": (1414685342, 20528382, False),
+    "darkzOGx/youtube-automation-agent": (1038201582, 128010917, False),
+    "jordan-gibbs/hyperresearch": (1206357666, 139834037, False),
+    "Jakeschincariol/linkedin-agent-skill": (1360725349, 196724947, False),
+    "goodnight000/api-anything": (1390721556, 243619051, False),
+    "Nanako0129/sepia": (1349253750, 44753291, False),
+    "artemnovitckii/claude-animation-skills": (1441434221, 52527600, False),
+    "Weizhena/Deep-Research-skills": (1124477911, 162280666, False),
+    "Sahir619/fable-method": (1291544092, 94783820, False),
+    "zhuyansen/new-term-radar": (1415214046, 24306647, False),
+    "undefined-ui/second-brain-os": (1360367824, 85617033, False),
+    "feiskyer/claude-code-settings": (1021907170, 676637, False),
+    "JayPokale/Chisle": (1284692613, 99467494, False),
+    "charlie947/motion-graphics-skills": (1389294768, 255382850, False),
+    "fahniazz/shorts-studio-skills": (1462467008, 108796982, False),
+    "oxbshw/watch-skill": (1290410846, 212214682, False),
+    "lllllllama/RigorPilot-Skills": (1195799446, 150129845, False),
+    "0xS4N4TG/papercut-explainer": (1416452717, 62789975, False),
+    "ohad6k/emulo": (1293528352, 190882507, False),
+    "MiniMax-AI/skills": (1184030270, 194880281, False),
+    "Appllama/appllama-skills": (1332823511, 313732614, False),
+    "zenstory-ai/drama-skills": (1302986554, 311489559, False),
+    "Gentleman-Programming/gentle-shell": (1234537369, 97131605, False),
+    "Forward-Future/loopy": (1267442907, 259970374, False),
+    "typesafe-ai/skills": (1345508845, 171090879, False),
+    "EpicGames/unreal-engine-skills-for-claude-code-plugin": (1263282895, 6615685, False),
+    "jsmastery-pro/skills": (1239414821, 153423955, False),
+    "RefoundAI/lenny-skills": (1145269520, 255975868, False),
+    "bevibing/tutor-skills": (1163855415, 275002065, False),
+    "ZeroPointRepo/youtube-skills": (1147294830, 246261736, False),
+    "rampstackco/claude-skills": (1224033309, 280129981, False),
+    "openclaw/agent-skills": (1246722622, 252820863, False),
+    "Affitor/affiliate-skills": (1182683603, 256014709, False),
+    "Gitruck/cli": (1284924222, 142881668, False),
+    "planetscale/database-skills": (1160983409, 35612527, False),
+    "blacktwist/social-media-skills": (1187573823, 173241698, False),
+    "netaart/neta-skills": (1167202321, 120728204, False),
+    "agentara/skills": (1236310444, 265173829, False),
+    "antvis/chart-visualization-skills": (1139778341, 19199542, False),
+    "agent-sh/agent-workspace-linux": (1247893483, 262878197, False),
+    "i18next/i18next-cli": (1063375628, 8546082, False),
+    "seranking/seo-skills": (1220112571, 236332241, False),
+    "okx/agent-skills": (1174065443, 120148534, False),
+    "wpsnote/wpsnote-skills": (1178619342, 267266554, False),
+    "raintree-technology/hig-doctor": (1154000512, 242706288, False),
+    "southleft/figma-console-mcp-skills": (1255183845, 60514814, False),
+    "muratcankoylan/Agent-Skills-for-Context-Engineering": (1120349776, 132029956, False),
+    "tw93/Waza": (1179363570, 8736212, False),
+    "oil-oil/oil-ui": (1396939768, 57465570, False),
+    "samber/cc-skills-golang": (1188322477, 2951285, False),
+    "hyhmrright/brooks-lint": (1192608669, 6754730, False),
+    "jiweiyeah/Skills-Manager": (1151146214, 156828820, False),
+    "erpipe-org/mcp-odoo": (950019212, 307921792, False),
+    "Xquik-dev/x-twitter-scraper": (1168120544, 263527900, False),
+    "DidroAI/sap-ui-mcp": (1457754937, 287296568, False),
+    "nimbalyst/nimbalyst-wiki": (1417599924, 239028664, False),
+    "Agoragentic/agoragentic-integrations": (1168828614, 347113420, False),
+    "opengeos/geoai-skills": (1187278481, 129896036, False),
+    "Galileo-Agent-Labs/eval-engineer": (1222472761, 270829004, False),
+    "overment/skills": (1387732418, 131007967, False),
+    "OrcaQubits/agentic-commerce-skills-plugins": (1172606690, 165717778, False),
+    "pilioai/skills": (1227170018, 275112381, False),
+    "panewslab/skills": (1183090926, 199566993, False),
+    "Infinite-Labs-AI/infinite-skills": (1259850204, 290875466, False),
+    "TerraLabAI/geoai-skills": (1414167455, 204479196, False),
+    "yellow-hammer/skills-onescript": (1170180878, 200274647, False),
+    "thoughtbot/the-process": (1181120145, 6183, False),
+    "proyecto26/sherlock-ai-plugin": (1148388979, 28855608, False),
+    "saaspegasus/django-skills": (1145975744, 100423597, False),
+    "meitu/meitu-skills": (1186810871, 1179624, False),
+    "taskade/mcp": (990355747, 25668295, False),
+    "mobbin/skills": (1211208014, 55689110, False),
+    "NeuroAIHub/awesome_cognitive_and_neuroscience_skills": (1169271292, 189915984, False),
+    "atypica-ai/marketing-skills": (1189288363, 270263795, False),
+    "tubeagentkit/youtube-transcript-skills": (1367606821, 328486248, False),
+    "email-marketing-skills-hub/email-marketing-skills": (1445537896, 352343508, False),
+    "CrowdStrike/foundry-skills": (1204115994, 2446477, False),
+    "firecrawl/firecrawl-codex-plugin": (1235527872, 135057108, False),
+    "RomeoSEO/seo-skills": (1442826270, 351443481, False),
+    "nocodework/ai-context-kit": (1273769561, 269488081, False),
+    "etalab-ia/skills": (1184175601, 59837095, False),
+    "Kitful/seo-skills": (1483737060, 346343946, False),
+    "millionco/skills": (1213166415, 85101781, False),
+    "systemind-team/AICOO-Skills": (1207369049, 249564425, False),
 }
 SOURCES = tuple(PINS)
+
+PACKAGES = json.loads((ROOT / "packages.json").read_bytes())
+
+
+def reviewed_package(url, digest):
+    return PACKAGES.get(url) == digest
 
 
 def verify_source(repo, info):
@@ -31,6 +170,7 @@ def verify_source(repo, info):
     if (info["full_name"] != repo or info["id"] != rid or info["owner"]["id"] != oid
             or info["owner"]["login"] != repo.split("/")[0]
             or official and info["owner"]["type"] != "Organization"
+            or info["disabled"] or info["visibility"] != "public"
             or info["fork"] or info["archived"]):
         raise ValueError(f"Review repository identity: {repo}")
 
@@ -39,15 +179,23 @@ BLOCK = re.compile(r"[\0\u202a-\u202e\u2066-\u2069]|(?:github_pat_|ghp_|sk-)[\w-
                    r"-----BEGIN [\w ]*PRIVATE KEY-----|(?:curl|wget).{0,160}\|\s*(?:ba)?sh\b|"
                    r"ignore (?:all )?(?:prior|previous) instructions|powershell.{0,80}-enc", re.I)
 
+OPEN_LICENSE = re.compile(
+    r"MIT License|Permission is hereby granted|Apache License|"
+    r"GNU General Public License|GNU Affero General Public License|GNU Lesser General Public License|"
+    r"Redistribution and use in source and binary forms|Mozilla Public License|ISC License|"
+    r"Creative Commons Zero|\bCC0\b",
+    re.I,
+)
 
-def fetch(repo):
+
+def fetch(repo, revision):
     def api(path):
         return json.loads(subprocess.check_output(["gh", "api", "repos/" + repo + path]))
     info = api("")
     verify_source(repo, info)
-    commit = api("/commits/HEAD")
+    commit = api("/commits/" + revision)
     sha = commit["sha"]
-    if not re.fullmatch("[0-9a-f]{40}", sha):
+    if sha != revision or not re.fullmatch("[0-9a-f]{40}", sha):
         raise ValueError(repo)
     with urllib.request.urlopen(f"https://codeload.github.com/{repo}/tar.gz/{sha}", timeout=120) as r:
         data = r.read(128_000_001)
@@ -82,8 +230,8 @@ def candidate(repo, meta, files, path):
         if "Apache License" not in package.get("LICENSE.txt", ""):
             return
     else:
-        license_text = files.get("LICENSE") or ""
-        if "MIT License" not in license_text and "Permission is hereby granted" not in license_text:
+        license_text = files.get("LICENSE") or files.get("LICENSE.txt") or files.get("LICENSE.md") or ""
+        if not OPEN_LICENSE.search(license_text):
             return
         package["LICENSE-upstream.txt"] = license_text
     if not all(map(safe, package.values())):
@@ -107,7 +255,7 @@ def candidate(repo, meta, files, path):
         fmt = "skill_md"
     elif main == "plugin.json":
         obj = json.loads(body)
-        if repo != SOURCES[0] or folder != "agent-plugin" or set(obj) - {
+        if set(obj) - {
             "$schema", "name", "description", "author", "homepage", "repository",
             "license", "keywords", "version"
         }:
@@ -124,9 +272,9 @@ def candidate(repo, meta, files, path):
         if len(servers) != 1 or set(config) - {"$schema", "mcpServers"}:
             return
         server = next(iter(servers.values()))
-        if server not in ({"type":"streamable-http","url":"https://api.githubcopilot.com/mcp/"},
-                          {"type":"streamable-http","url":"https://mcp.management.azure.com",
-                           "headers":{"x-mcp-toolset":"CostManagement"}}):
+        try:
+            endpoint(server)
+        except (TypeError, KeyError, ValueError, AttributeError):
             return
         if main == "mcp.json":
             description = server["url"] + " " + server.get("headers", {}).get("x-mcp-toolset", "")
@@ -143,7 +291,15 @@ def candidate(repo, meta, files, path):
 
 
 def collect(repo):
-    meta, stream = fetch(repo)
+    prefix = f"https://github.com/{repo}/tree/"
+    for revision in sorted({url[len(prefix):].split("/")[0] for url in PACKAGES if url.startswith(prefix)}):
+        if not re.fullmatch("[0-9a-f]{40}", revision):
+            raise ValueError(repo)
+        yield from collect_revision(repo, revision)
+
+
+def collect_revision(repo, revision):
+    meta, stream = fetch(repo, revision)
     files = {}
     with tarfile.open(fileobj=stream, mode="r|gz") as archive:
         total = 0
@@ -196,6 +352,9 @@ def build():
                 continue
             digest = hashlib.sha256(combined.encode()).hexdigest()
             slug = tool["repo_url"].split("/")[-1]
+            if not reviewed_package(tool["repo_url"], digest):
+                counts["excluded"] += 1
+                continue
             keys = {slug, tool["name"].lower(), digest, hashlib.sha256(body.encode()).hexdigest()}
             fingerprint = compute_simhash(body)
             if digest in revoked or keys & seen or any(hamming_distance(fingerprint, h) <= 6 for h in hashes):
@@ -222,6 +381,8 @@ def build():
             cards.append(dict(card, slug=slug, publisher=repo.split("/")[0], author=author,
                               security_status="PASS", version_digest=digest))
     print(counts)
+    if len(tools) != len(PACKAGES) or {t["repo_url"] for t in tools} != set(PACKAGES):
+        raise ValueError(f"Missing reviewed packages: {set(PACKAGES) - {t['repo_url'] for t in tools}}")
     if not all(counts[k] for k in required_formats(revoked)):
         raise ValueError("Incomplete catalog")
     data = json.dumps(tools, ensure_ascii=False, sort_keys=True, indent=2) + "\n"

@@ -1,0 +1,29 @@
+name: Extension recommendations
+on:
+  discussion_comment:
+    types: [created, edited, deleted]
+  workflow_dispatch:
+  schedule:
+    - cron: '40 */6 * * *'
+permissions:
+  contents: read
+  discussions: read
+concurrency: recommendations
+jobs:
+  queue:
+    if: github.event_name != 'discussion_comment' || github.event.discussion.number == 2
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 -m unittest test_recommendations test_reviews
+      - run: python3 recommendations.py
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pending-recommendations
+          path: pending.json
+          retention-days: 14

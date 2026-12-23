@@ -1,0 +1,86 @@
+# 接入 Lyrito Registry
+
+[English](README.en.md) · [返回 Registry](../README.md)
+
+要在应用里加一个扩展搜索框，可以直接复制 [preview.ts](preview.ts) 或 [preview.py](preview.py)。要给 Agent 提供可下载的 Skill，先用 [export.py](export.py) 校验签名和撤回记录，再发布生成的目录。
+
+以下命令均在 Lyrito-Registry 仓库根目录执行。使用 Python 3.10+、已登录的 GitHub CLI，运行 TypeScript 示例还需要 Node.js 24.2+。
+
+## 预览和搜索
+
+已有 `cards.json` 时可直接执行后两条命令。下载脚本通过本机 `gh api` 获取数据，目标目录必须尚不存在。
+
+```sh
+python Integrations/snapshot.py ../lyrito-snapshot --signed-catalog
+python Integrations/preview.py ../lyrito-snapshot/cards.json --query github --format agent_plugin_v1
+node Integrations/preview.ts ../lyrito-snapshot/cards.json --query github --format agent_plugin_v1
+```
+
+在自己的项目里传入解析后的 JSON 数组即可。格式可选 `skill_md`、`agent_plugin_v1` 和 `mcp_json`。省略格式即可跨类型搜索。
+
+```ts
+import { readFile } from "node:fs/promises";
+import { parseCards } from "./Integrations/preview.ts";
+
+const data = JSON.parse(await readFile("../lyrito-snapshot/cards.json", "utf8"));
+const matches = parseCards(data, undefined, "github");
+console.log(matches.slice(0, 3));
+```
+
+```python
+import json
+from pathlib import Path
+from Integrations.preview import parse_cards
+
+data = json.loads(Path("../lyrito-snapshot/cards.json").read_bytes())
+matches = parse_cards(data, query="github")
+print(matches[:3])
+```
+
+**预览数据没有签名。** 两个示例校验字段、固定提交的来源链接和摘要格式，返回名称、描述、来源、格式、版本摘要与 `reported_status`。界面请按纯文本显示。即使状态为 `PASS`，也不能用它批准安装。预览数量可能多于签名目录中的条目。
+
+## 导出已核验的 Skill
+
+导出器复用 [Lyrito 客户端](https://github.com/SerialNumber9/Lyrito) 的 `registry.catalog.verify`。准备一份可信的客户端源码，生产环境请固定到审阅过的提交。如已有相邻的 `../Lyrito`，跳过克隆。
+
+```sh
+gh repo clone SerialNumber9/Lyrito ../Lyrito
+python -m pip install cryptography
+```
+
+在 PowerShell 中执行 `$env:PYTHONPATH = (Resolve-Path ../Lyrito).Path`，在 Bash 中执行 `export PYTHONPATH="$(cd ../Lyrito && pwd)"`。不要将下载的数据目录加入模块搜索路径。
+
+```sh
+python Integrations/export.py opencode ../opencode-skills --snapshot ../lyrito-snapshot --state ../lyrito-state.json --skill codebase-exploration
+python Integrations/export.py open-design ../open-design-skills --snapshot ../lyrito-snapshot --state ../lyrito-state.json
+```
+
+可重复指定 `--skill`，省略时导出全部符合条件的 Skill。指定的名称不可用、重名或目标已存在时会停止。两个转换器都保留 Skill 的语义，跳过 Plugin 和 MCP 服务。
+
+### OpenCode
+
+将 `../opencode-skills` 的内容部署到自有 HTTPS 静态目录，保留 `index.json`、`<name>/SKILL.md` 与附件的相对路径和字节。每条记录的 `version` 使用该包的 SHA-256 摘要。在 [OpenCode 配置](https://opencode.ai/docs/skills/) 中填写实际目录地址。
+
+```json
+{ "skills": { "urls": ["https://example.org/skills/"] } }
+```
+
+### Open Design（实验性）
+
+`../open-design-skills/catalog.json` 采用 [PR #9745](https://github.com/nexu-io/open-design/pull/9745) 提议的 `schemaVersion: 1` 格式，最多 500 条、1 MiB。请先确认目标版本支持该格式。文件只含 `github:owner/repo/path@commit` 等元数据。下游重新下载的文件可能超出审核范围，安装前要重新核验文件清单和内容。
+
+## 更新与信任边界
+
+- 默认快照固定在同一个 `main` 提交。`--signed-catalog` 仅将 `upstream.json` 取自最近一次更新 `sources.json` 的提交，并核对摘要。策略、撤回、隔离和预览仍取自当前提交。下载步骤只准备数据，导出步骤才验证签名。
+- 导出器验证来源策略的签名、有效期、仓库身份和包摘要，另验撤回与隔离列表的签名，排除命中的版本。旧客户端缺少脚本人工审核校验时，遇到非文档附件会停止。签名不保证运行时安全，宿主仍需限制权限。
+- `--state` 保存已见策略版本、摘要和撤回记录。首次运行需使用可信的新快照。后续保留同一份受保护的状态文件，放在发布目录外，单进程写入。版本倒退、同版本内容变更或隔离记录消失都会中止。
+- 每次刷新使用新目录。检查成功后整体切换，及时下线被撤回的文件并处理缓存。静态导出不会自动同步，导出失败时应检查旧目录是否仍适合提供下载。生成的索引没有 Lyrito 签名，使用方需信任托管方。
+
+## 测试
+
+```sh
+python -m unittest discover -s Integrations -v
+node --test Integrations/test_preview.ts
+```
+
+设置环境变量 `LYRITO_TEST_SNAPSHOT` 指向上面下载的快照，并配置好 `PYTHONPATH`，即可额外测试逐文件一致性、篡改、脚本门槛与撤回。

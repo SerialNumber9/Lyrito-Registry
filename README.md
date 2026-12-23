@@ -45,7 +45,13 @@
 
 1. 从 [来源列表](catalog.py) 中的 GitHub 仓库读取归档，将每个工具固定到具体提交。采集过程不执行工具代码。
 2. 检查许可、清单、附带文件和风险规则，按名称、内容摘要和正文相似度去重，排除已撤回版本。
-3. 测试通过后一起发布 [安装目录](upstream.json) 和 [卡片预览](cards.json)。失败时保留上一版。
+3. 测试通过后上传候选目录供人工复核。定时任务无发布权限。
+
+### 本地审核与签名
+
+仓库身份和扩展版本须同时获批。PINS 固定仓库和所有者数字 ID，[版本清单](packages.json) 按固定提交和包路径登记正文及全部附件的 SHA-256。新包和新提交必须单独审核，采集器仅构建已批准的版本。
+
+先执行 `git pull --ff-only`，核对 catalog.py 的 PINS、仓库归属、许可和候选文件的全部差异。确认后更新 [安装目录](upstream.json) 和 [卡片预览](cards.json)，在可信环境安装 cryptography，运行 `python -I sign_sources.py` 和 `python -m unittest test_sources test_catalog`。将来源变更、目录、预览和 [签名清单](sources.json) 一起提交。清单有效期 180 天，到期前重新审核签名，目录任何变更均需重新签名。私钥仅保存在本机 `%LOCALAPPDATA%\Lyrito-Keys\sources.pem`，禁止上传或交给 Actions。
 4. Lyrito 打包时获取最新目录，首次启动即可离线浏览。之后客户端在启动时检查更新，成功后六小时内不重复请求。
 
 ## 来源核验与安全分级
@@ -81,3 +87,15 @@ python -m unittest test_catalog
 ## 远程 MCP 检查
 
 每日采集前，独立只读任务匿名查询已审核服务的工具列表，不调用工具。结果随目录发布到 `mcp-status.json`。需要登录或检查失败时保留原有基线。首次获取或列表变化时，维护者需独立核对目标地址、工具说明和参数，确认后将对应版本的 `observed` 值写入 `baseline` 并提交复核。请勿自动接受新摘要。详见[客户端防护说明](https://github.com/SerialNumber9/Lyrito/blob/main/docs/mcp-security.md)。
+
+## 扩展推荐
+
+登录 Lyrito 后通过「推荐扩展」提交公开仓库，记录发布到 [Discussions #2](https://github.com/SerialNumber9/Lyrito-Registry/discussions/2)。删除对应评论即可撤回。每个账号对同一仓库只计一次。
+
+维护者在 [Actions](https://github.com/SerialNumber9/Lyrito-Registry/actions/workflows/recommendations.yml) 最新成功运行的摘要查看前 100 项，完整 pending.json 保留 14 天。评论变更及每 6 小时重新汇总。核实仓库、所有者 ID、许可证和扩展内容后，按现有审核流程分别登记到 catalog.py 的 PINS 和 packages.json，仍须通过采集和安全扫描。拒绝时在 declined.json 以小写 owner/repo 为键记录公开理由。推荐不会自动上架。
+
+### 审核与签名隔离
+
+在无签名密钥、无发布权限的独立账户中审核。把仓库内容和模型报告当作不可信数据。审核报告仅供参考，签名人应独立核对完整差异。提交前在可信签名环境运行 `python -I sign_sources.py`，检查新增访问提示并输入快照确认码。提示仅按关键词推断，不能证明实际权限或运行行为。
+
+自动复查逐项扫描目录，并随机抽取一个固定版本回源比对。回源失败表示检查未完成。自动暂停只能追加，恢复上架需重新审核并签名发布不同内容摘要的修复版本。

@@ -3,11 +3,10 @@ import hashlib
 import http.client
 import ipaddress
 import json
-import signal
+import re
 import socket
 import ssl
 from datetime import datetime, timezone
-from pathlib import Path
 from urllib.parse import urlsplit
 
 LIMIT = 1024 * 1024
@@ -17,6 +16,8 @@ def connect(host):
     context = ssl.create_default_context()
     address = socket.getaddrinfo(host, 443, type=socket.SOCK_STREAM)[0][4][0]
     ip = ipaddress.ip_address(address)
+    if isinstance(ip, ipaddress.IPv6Address) and (ip.ipv4_mapped or ip.sixtofour or ip.teredo):
+        raise ValueError()
     if not ip.is_global or ip.is_multicast or ip in ipaddress.ip_network("64:ff9b::/96"):
         raise ValueError()
     conn = http.client.HTTPSConnection(host, timeout=6)
@@ -28,10 +29,27 @@ def connect(host):
     return conn
 
 
+def endpoint(server):
+    # Only public, reviewed routing information. Never forward arbitrary headers.
+    raw = server["url"]
+    url = urlsplit(raw)
+    if (server.get("type", "streamable-http") not in ("streamable-http", "http")
+            or set(server) - {"url", "headers", "type"}
+            or not re.fullmatch(r"https://[A-Za-z0-9.-]+(?::443)?(?:/[A-Za-z0-9._~/-]*)?", raw)
+            or not re.fullmatch(r"(?:[a-z0-9-]{1,63}\.)+[a-z]{2,63}", url.hostname or "")
+            or url.hostname.endswith((".localhost", ".internal", ".local"))
+            or url.path.startswith("//")):
+        raise ValueError("Unsupported endpoint")
+    headers = server.get("headers", {})
+    if not isinstance(headers, dict) or len(headers)>1 or any(
+            not re.fullmatch(r"x-(?:mcp-)?toolset", k.lower())
+            or not re.fullmatch(r"[\w.,-]{1,128}", v, re.ASCII) for k,v in headers.items()):
+        raise ValueError("Unsupported routing headers")
+    return url
+
+
 def inventory(server, dial=connect):
-    url = urlsplit(server["url"])
-    if url.scheme != "https" or url.netloc not in {"api.githubcopilot.com", "mcp.management.azure.com"}:
-        raise ValueError()
+    url = endpoint(server)
     headers = {"Accept": "application/json, text/event-stream", "Content-Type": "application/json",
                **server.get("headers", {})}
     budget = LIMIT
@@ -98,27 +116,9 @@ def check(server, previous, probe=inventory):
     baseline = previous.get("baseline")
     try:
         current = probe(server)
-        status = "changed" if current != baseline else "stable"
+        status = "pending" if not baseline else ("changed" if current != baseline else "stable")
     except PermissionError:
         current, status = None, "login"
     except Exception:
         current, status = None, "unavailable"
     return dict(status=status, baseline=baseline, observed=current, checked=datetime.now(timezone.utc).isoformat())
-
-
-if __name__ == "__main__":
-    def timeout(*_):
-        raise TimeoutError()
-
-    signal.signal(signal.SIGALRM, timeout)
-    path = Path("mcp-status.json")
-    old = json.loads(path.read_text()) if path.exists() else {}
-    results = {}
-    for name, rule in json.loads(Path("app/registry/mcp.json").read_text()).items():
-        server = json.loads(rule["files"]["mcp.json"])["mcpServers"][name]
-        signal.alarm(25)
-        digest = rule["source"]["sha256"]
-        previous = old.get(name, {})
-        results[name] = dict(check(server, previous if previous.get("digest") == digest else {}), digest=digest)
-        signal.alarm(0)
-    path.write_text(json.dumps(results, indent=2, sort_keys=True) + "\n")

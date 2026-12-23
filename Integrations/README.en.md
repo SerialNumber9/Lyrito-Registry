@@ -1,0 +1,86 @@
+# Integrate Lyrito Registry
+
+[简体中文](README.md) · [Registry overview](../README.en.md)
+
+Copy [preview.ts](preview.ts) or [preview.py](preview.py) to add extension search to an app. To serve downloadable Skills, use [export.py](export.py) to verify signatures and withdrawals before publishing the generated directory.
+
+Run these examples from the Lyrito-Registry root with Python 3.10+ and an authenticated GitHub CLI. The TypeScript example uses Node.js 24.2+.
+
+## Search the preview
+
+Skip the first command if you already have `cards.json`. The downloader uses your local `gh api` and requires a new output directory.
+
+```sh
+python Integrations/snapshot.py ../lyrito-snapshot --signed-catalog
+python Integrations/preview.py ../lyrito-snapshot/cards.json --query github --format agent_plugin_v1
+node Integrations/preview.ts ../lyrito-snapshot/cards.json --query github --format agent_plugin_v1
+```
+
+Pass a parsed array to either helper. Filter by `skill_md`, `agent_plugin_v1` or `mcp_json`, or omit the filter to search all formats.
+
+```ts
+import { readFile } from "node:fs/promises";
+import { parseCards } from "./Integrations/preview.ts";
+
+const data = JSON.parse(await readFile("../lyrito-snapshot/cards.json", "utf8"));
+const matches = parseCards(data, undefined, "github");
+console.log(matches.slice(0, 3));
+```
+
+```python
+import json
+from pathlib import Path
+from Integrations.preview import parse_cards
+
+data = json.loads(Path("../lyrito-snapshot/cards.json").read_bytes())
+matches = parse_cards(data, query="github")
+print(matches[:3])
+```
+
+**Preview cards are unsigned.** Both helpers validate fields, commit-pinned links and digest syntax. They return the name, description, source, format, digest and `reported_status`. Render text as plain text. Never authorize installation from a preview, even with a `PASS` status. The preview may include more entries than the signed catalog.
+
+## Export verified Skills
+
+The exporter uses `registry.catalog.verify` from a trusted [Lyrito client](https://github.com/SerialNumber9/Lyrito) checkout. Pin a reviewed revision in production. Skip the clone if you already have `../Lyrito`.
+
+```sh
+gh repo clone SerialNumber9/Lyrito ../Lyrito
+python -m pip install cryptography
+```
+
+Run `$env:PYTHONPATH = (Resolve-Path ../Lyrito).Path` in PowerShell or `export PYTHONPATH="$(cd ../Lyrito && pwd)"` in Bash. Keep the downloaded data directory off the Python module search path.
+
+```sh
+python Integrations/export.py opencode ../opencode-skills --snapshot ../lyrito-snapshot --state ../lyrito-state.json --skill codebase-exploration
+python Integrations/export.py open-design ../open-design-skills --snapshot ../lyrito-snapshot --state ../lyrito-state.json
+```
+
+Repeat `--skill` to select exact names or omit it for all eligible Skills. Missing selections, duplicate names and existing destinations stop the export. Both adapters skip plugins and MCP servers.
+
+### OpenCode
+
+Host the contents of `../opencode-skills` on your HTTPS server. Preserve the bytes and relative paths of `index.json`, `<name>/SKILL.md` and attachments. Each entry uses the package SHA-256 digest as its `version`. Set the actual base URL in your [OpenCode configuration](https://opencode.ai/docs/skills/).
+
+```json
+{ "skills": { "urls": ["https://example.org/skills/"] } }
+```
+
+### Open Design (experimental)
+
+`../open-design-skills/catalog.json` follows the `schemaVersion: 1` proposal in [PR #9745](https://github.com/nexu-io/open-design/pull/9745), limited to 500 entries and 1 MiB. Check compatibility with your target build. This file contains metadata and `github:owner/repo/path@commit` references only. A downstream fetch may include additional files. Verify the file list and bytes again before installation.
+
+## Updates and trust boundaries
+
+- By default the downloader pins every file to one `main` commit. With `--signed-catalog`, only `upstream.json` comes from the last commit that changed `sources.json`, and its digest must match. Policies, withdrawals, quarantine and cards stay at the current commit. Signature checks run during export.
+- The exporter validates the source signature, expiry, repository identities and package digests. It verifies the withdrawal and quarantine signatures separately and excludes matching versions. Older clients without script review checks stop on non-document attachments. Hosts still need to restrict runtime permissions.
+- Start with a trusted fresh snapshot. Keep `--state` outside the served tree, protect it from modification and reuse it with a single writer. It tracks policy versions, hashes and withdrawals. Rollbacks, conflicting versions and disappearing quarantine entries stop the export.
+- Use new directories for each refresh. Switch deployments as a unit after validation, remove withdrawn files and invalidate caches. Static exports do not update automatically. If a refresh fails, check whether the old deployment can still be served. Consumers must trust the host because the generated indexes carry no Lyrito signature.
+
+## Tests
+
+```sh
+python -m unittest discover -s Integrations -v
+node --test Integrations/test_preview.ts
+```
+
+Set `LYRITO_TEST_SNAPSHOT` to the downloaded snapshot directory with `PYTHONPATH` configured as above to also check byte equality, tampering, script review and withdrawals.

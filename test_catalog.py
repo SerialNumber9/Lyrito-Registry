@@ -25,19 +25,27 @@ class CatalogTest(unittest.TestCase):
             files["skills/demo/photo.py"] = "print(2)"
             self.assertIsNone(candidate())
 
+    def test_exact_version(self):
+        url, digest = next(iter(catalog.PACKAGES.items()))
+        self.assertTrue(catalog.reviewed_package(url, digest))
+        self.assertFalse(catalog.reviewed_package(url, "0" * 64))
+        self.assertFalse(catalog.reviewed_package(url + "/other", digest))
+        self.assertFalse(catalog.reviewed_package(url.replace("/tree/", "/tree/0"), digest))
+
     def test_identity_changes_require_review(self):
         repo = "github/github-mcp-server"
         rid, oid, _ = catalog.PINS[repo]
         owner = dict(login="github", id=oid, type="Organization")
-        info = dict(full_name=repo, id=rid, owner=owner, fork=False, archived=False)
+        info = dict(full_name=repo, id=rid, owner=owner, disabled=False, visibility="public", fork=False, archived=False)
         catalog.verify_source(repo, info)
         for change in [dict(full_name="other/github-mcp-server"), dict(id=rid+1),
                        dict(owner=dict(owner,id=oid+1)), dict(owner=dict(owner,type="User")),
-                       dict(fork=True), dict(archived=True)]:
+                       dict(fork=True), dict(archived=True), dict(disabled=True), dict(visibility="private")]:
             self.assertRaises(ValueError, catalog.verify_source, repo, dict(info, **change))
 
     def test_snapshot(self):
         tools = json.loads((catalog.ROOT / "upstream.json").read_text("utf8"))
+        self.assertEqual({t["repo_url"]: t["provenance"]["sha256"] for t in tools}, catalog.PACKAGES)
         formats = {"skill_md":"SKILL.md","mcp_json":"mcp.json","agent_plugin_v1":"plugin.json"}
         self.assertEqual(catalog.required_formats(catalog.revoked_versions()), {t["format_type"] for t in tools})
         cards = json.loads((catalog.ROOT / "cards.json").read_text("utf8"))
