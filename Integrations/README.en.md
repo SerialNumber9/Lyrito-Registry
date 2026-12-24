@@ -8,6 +8,25 @@ Copy [preview.ts](preview.ts) or [preview.py](preview.py) to add extension searc
 
 Run these examples from the Lyrito-Registry root with Python 3.10+ and an authenticated GitHub CLI. The TypeScript example uses Node.js 24.2+.
 
+## MCP Skills (SEP-2640)
+
+[Server](mcp_skills.py) · [Client smoke test](check_mcp.py) · [Tests](test_mcp_skills.py)
+
+Run from the Registry root with Python 3.11+, authenticated GitHub CLI and a separate trusted [Lyrito checkout](https://github.com/SerialNumber9/Lyrito) on `PYTHONPATH` (PowerShell: `$env:PYTHONPATH = (Resolve-Path ../Lyrito).Path`, Bash: `export PYTHONPATH="$(cd ../Lyrito && pwd)"`). Keep downloaded data off the import path.
+
+```sh
+python -m pip install "mcp[skills]==2.4.1" cryptography PyYAML
+python Integrations/mcp_skills.py --http --state ../lyrito-mcp-state.json
+# In another terminal in the same environment
+python Integrations/check_mcp.py
+```
+
+This starts a local, unauthenticated test endpoint at `http://127.0.0.1:8000/mcp`. Do not expose it publicly. Omit `--http` for stdio. Use absolute paths in client configs. Repeat `--skill NAME` to restrict the list. Missing or withdrawn names disappear. Use `--root ../lyrito-snapshot` to read an existing signed snapshot instead of downloading. Set `LYRITO_TEST_SNAPSHOT` to that path to enable the stdio test.
+
+The provisional SDK extension serves discovery, lookup, directory and resource reads. No installation or execution. Only compatible document-only Skills are exposed. A script excludes the whole package. The package digest in each URI prevents old links from serving a new revision. Check individual resource digests with the SDK. The source and package digest in `_meta` describe server-side verification, not independent proof for a remote client.
+
+On first access and after `--refresh-seconds` (default 3600), one request rebuilds the catalog while others wait. Signed policy, withdrawals and quarantine are rechecked before serving. A failed refresh fails the request and the next request retries. Updates are invisible until refresh. Re-list to see changes. Protect and reuse a private checkpoint per single writer. The server does not invalidate client caches or enforce per-user authorization.
+
 ## Search the preview
 
 Skip the first command if you already have `cards.json`. The downloader uses your local `gh api` and requires a new output directory.

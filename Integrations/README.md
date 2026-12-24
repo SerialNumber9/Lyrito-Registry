@@ -8,6 +8,25 @@ Lyrito 维护者可用 [Eclipse AI Registry 适配器](eclipse-ai-registry/READM
 
 以下命令均在 Lyrito-Registry 仓库根目录执行。使用 Python 3.10+、已登录的 GitHub CLI，运行 TypeScript 示例还需要 Node.js 24.2+。
 
+## MCP Skills（SEP-2640）
+
+[服务端](mcp_skills.py) · [客户端验证](check_mcp.py) · [测试](test_mcp_skills.py)
+
+在 Registry 根目录运行，需 Python 3.11+ 和已登录的 GitHub CLI。另行获取可信的 [Lyrito 客户端源码](https://github.com/SerialNumber9/Lyrito)，在 PowerShell 执行 `$env:PYTHONPATH = (Resolve-Path ../Lyrito).Path`，或在 Bash 执行 `export PYTHONPATH="$(cd ../Lyrito && pwd)"`。下载的快照不要放入模块搜索路径。
+
+```sh
+python -m pip install "mcp[skills]==2.4.1" cryptography PyYAML
+python Integrations/mcp_skills.py --http --state ../lyrito-mcp-state.json
+# 在相同环境的另一个终端运行
+python Integrations/check_mcp.py
+```
+
+测试地址为 `http://127.0.0.1:8000/mcp`，仅限本机，无鉴权，请勿公开。去掉 `--http` 即为 stdio。客户端配置请使用绝对路径。可重复指定 `--skill 名称` 限定范围，缺失或撤回的条目会消失。用 `--root ../lyrito-snapshot` 可改读本地签名快照。设置环境变量 `LYRITO_TEST_SNAPSHOT` 指向该目录可启用 stdio 测试。
+
+基于 SDK 实验性扩展，提供发现、详情、目录与文件读取，不安装、不执行。仅展示兼容协议的纯文档 Skill，带脚本的包整体排除。URI 包含整包摘要，旧链接不会指向新版本。客户端应通过 SDK 核验单个文件摘要。`_meta` 中的来源和整包摘要由服务端提供，远程客户端仍需信任服务端。
+
+首次请求及缓存到期后按需重建目录，`--refresh-seconds` 默认 3600 秒。刷新时其他请求等待，重新核验签名、撤回与隔离记录。失败时停止提供过期数据，下次请求重试。刷新前无法感知新变更，客户端需重新拉取列表。每个实例独占并持久保存受保护的检查点。服务端不清除客户端缓存，也不做多用户权限隔离。
+
 ## 预览和搜索
 
 已有 `cards.json` 时可直接执行后两条命令。下载脚本通过本机 `gh api` 获取数据，目标目录必须尚不存在。
