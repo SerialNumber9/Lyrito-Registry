@@ -2,6 +2,8 @@
 
 [English](README.en.md) · [返回接入指南](../README.md)
 
+[首批 3 个 Skill 的静态审核报告](REVIEWS.md)由 Lyrito 出具，仅针对所列版本，不代表 Eclipse 官方批准。
+
 Lyrito 维护者可以在同一批次中选择已复核的 Skill、Plugin 和 MCP 配置，生成本地草稿。工具不会创建组织、发布审批、跟踪更新或撤销已有审批。
 
 ## 生成草稿
@@ -79,3 +81,9 @@ Skill 和 Plugin 需位于仓库子目录。适配器检查完整文件清单和
 组织获批后，对照 [Eclipse 格式规范](https://github.com/eclipsefdn-ai-registry/ai-registry-core/tree/75ddba11fbab5c147d3fd5ff4070457a7639e57f/schemas) 核对 ID、来源和已有审批。仅将 `organization/` 的内容合入组织仓库的工作分支，运行 `npm run validate:local`，检查差异后另行提交。发布后核对订阅源中的提交和哈希，或逐项核对 MCP 配置。
 
 离线测试可运行 `python -B -m unittest discover -s Integrations/eclipse-ai-registry`。
+
+## 首批 Skill 的定时复核
+
+在此目录运行 `./refresh.ps1 -Client E:/Lyrito -OutputRoot E:/ecl24-sync`，使用可信客户端和本机 GitHub CLI 的 SerialNumber9 账号。审批通过后，可在同一命令后加 `-Schedule` 注册每天本地时间 09:00 运行的 Windows 任务。注册仅设置计划，默认不启用。请保留输出目录中的 state.json，避免丢失撤销记录。
+
+reviews.json 按 skillId 排序，锁定版本、两种摘要和审核说明。新版本必须重新审核。同步仅更新本地草稿，失败时停止，检查任务退出状态及撤销、隔离信息。若有已发布的撤销项，需立即向组织仓库提交移除请求。仅使用最近成功运行的 ready.json 指向的批次，按上文流程将 organization 中的审批和 REVIEWS.md、reports 一并提交审核。不要把报告字段写入审批 JSON。

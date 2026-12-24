@@ -1,0 +1,43 @@
+[
+  {
+    "date": "2026-12-24",
+    "expectedContentHash": "e48840db6ea7",
+    "repo_url": "https://github.com/anthropics/skills/tree/c82f95bc9d46711013adb11f692bcd915f559ce0/skills/brand-guidelines",
+    "sha256": "6bfd0f628532e7c8eb595e6ba7693ec68b31a4ee43d885838424e47d7d4c417a",
+    "skillId": "io.github.anthropics/brand-guidelines",
+    "license": "Apache-2.0",
+    "files": [
+      "SKILL.md",
+      "LICENSE.txt"
+    ],
+    "finding": "The instructions apply brand colors and typography. Poppins and Lora are optional and system fallbacks are described. The python-pptx reference is prose. No font installer is bundled. Use existing fonts unless a separate installation is approved."
+  },
+  {
+    "date": "2026-12-24",
+    "expectedContentHash": "89496d5dd00f",
+    "repo_url": "https://github.com/anthropics/skills/tree/c82f95bc9d46711013adb11f692bcd915f559ce0/skills/frontend-design",
+    "sha256": "ba76b239fd074ef379ce6371c9cce5877d1ed02018cbe91df2b0551a94262738",
+    "skillId": "io.github.anthropics/frontend-design",
+    "license": "Apache-2.0",
+    "files": [
+      "SKILL.md",
+      "LICENSE.txt"
+    ],
+    "finding": "The instructions guide layout, typography and UI copy. No build hook or executable is bundled. Review generated application code, dependencies and any external asset requests separately before running a build."
+  },
+  {
+    "date": "2026-12-24",
+    "expectedContentHash": "c1027ca267b7",
+    "repo_url": "https://github.com/obsidianmd/obsidian-skills/tree/43d0e1faa2c671b07264cfd5e2406d6f5745eba5/plugins/obsidian/skills/obsidian-markdown",
+    "sha256": "c2ad2de06c6b26ffdc2af30110423bd44de46d80699c99bf8d02da82cfa46b17",
+    "skillId": "io.github.obsidianmd/obsidian-markdown",
+    "license": "MIT",
+    "files": [
+      "SKILL.md",
+      "references/CALLOUTS.md",
+      "references/EMBEDS.md",
+      "references/PROPERTIES.md"
+    ],
+    "finding": "The examples cover notes, embeds and metadata. External images can cause network requests in a renderer. Limit edits to the intended vault and inspect remote URLs before rendering. The repository license bundled by Lyrito is outside the Eclipse directory hash."
+  }
+]

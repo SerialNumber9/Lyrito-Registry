@@ -2,6 +2,8 @@
 
 [简体中文](README.md) · [Integration guide](../README.en.md)
 
+[Static reviews of the first three Skills](REVIEWS.md) cover the listed revisions only. These are Lyrito findings and do not imply Eclipse approval.
+
 Lyrito maintainers can stage a mix of reviewed Skills, Plugins and MCP configurations locally. The adapter never creates an organization, publishes approvals, tracks updates or revokes previous approvals.
 
 ## Generate a draft
@@ -79,3 +81,9 @@ Keep `evidence.json` local. It records each source and Lyrito digest. For Skills
 After organization approval, compare IDs, sources and existing approvals against the [Eclipse schemas](https://github.com/eclipsefdn-ai-registry/ai-registry-core/tree/75ddba11fbab5c147d3fd5ff4070457a7639e57f/schemas). Merge only the contents of `organization/` into a working branch of the organization repository. Run `npm run validate:local` there and inspect the diff before submitting separately. Verify the published commit and hash or MCP configuration in the feed.
 
 Run offline tests with `python -B -m unittest discover -s Integrations/eclipse-ai-registry`.
+
+## Scheduled rechecks of the pilot Skills
+
+From this directory run `./refresh.ps1 -Client E:/Lyrito -OutputRoot E:/ecl24-sync` with a trusted client and SerialNumber9 in local GitHub CLI. After acceptance, append `-Schedule` to register a daily Windows task at 09:00 local time. Registration only sets the schedule. Preserve state.json across runs for rollback and withdrawal tracking.
+
+Keep reviews.json sorted by skillId. Each finding is bound to a revision and both digests. Review new versions separately. The task only stages local drafts. On failure inspect the exit status and withdrawal and quarantine feeds. Promptly request removal of any published revoked entries. Use only the batch referenced by ready.json after a successful run. Include REVIEWS.md and reports alongside the approvals in the organization branch described above. Keep report fields out of approval JSON.
