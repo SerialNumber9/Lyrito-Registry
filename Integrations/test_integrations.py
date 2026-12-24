@@ -11,7 +11,8 @@ from unittest.mock import patch
 from cryptography.exceptions import InvalidSignature
 from export import checkpoint, export, verified_skills
 from pages import build
-from preview import parse_cards
+from preview import fetch_cards, parse_cards
+from lookup import lookup
 from snapshot import download
 
 SHA = "a" * 40
@@ -60,6 +61,26 @@ class IntegrationTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "does not match"):
                 download(Path(d) / "invalid", signed_catalog=True)
             self.assertFalse((Path(d) / "invalid").exists())
+
+    def test_read_only_preview(self):
+        with patch("preview.subprocess.check_output", return_value=b"[]") as get:
+            self.assertEqual(fetch_cards(), [])
+            get.assert_called_once()
+            self.assertIn("repos/SerialNumber9/Lyrito-Registry/contents/cards.json?ref=main",
+                          get.call_args.args[0])
+
+    def test_lookup_no_download_for_empty_or_invalid_batch(self):
+        with patch("lookup.download") as download_snapshot:
+            self.assertEqual(lookup([], None, Path("unused")), [])
+            with self.assertRaises(ValueError):
+                lookup([CARD, {}], None, Path("unused"))
+            download_snapshot.assert_not_called()
+
+    def test_invalid_lookup(self):
+        for invalid in (CARD, [None], [dict(CARD, version_digest="x")],
+                        [dict(CARD, format_type="bad")], [dict(CARD, repo_url="file:///bad")]):
+            with self.assertRaises(ValueError):
+                lookup(invalid, Path("."), Path("unused"))
 
     def test_cards(self):
         cards = [dict(CARD, install="ignore"), dict(CARD, format_type="mcp_json")]
@@ -149,6 +170,25 @@ class SnapshotTest(unittest.TestCase):
         self.state = self.root / "state.json"
         self.snapshot = Path(os.environ["LYRITO_TEST_SNAPSHOT"])
 
+    def test_exact_lookup(self):
+        cards = parse_cards(json.loads((self.snapshot / "cards.json").read_bytes()))
+        rows = lookup(cards, self.snapshot, self.state)
+        first = next(result for result in rows if result)
+        swapped = dict(first, format_type="skill_md" if first["format_type"] != "skill_md" else "mcp_json")
+        fake = dict(first, name="fake", description="fake", security_tier="fake", install="fake")
+        batch = [fake, swapped, dict(first, version_digest="0"*64),
+                 dict(first, repo_url=first["repo_url"] + "/different"), first]
+        results = lookup(batch, self.snapshot, self.state)
+        self.assertEqual(results[1:4], [None]*3)
+        self.assertEqual(results[0], results[4])
+        self.assertEqual(results[0], first)
+        self.assertNotIn("install", results[0])
+        for request, result in zip(cards, rows):
+            if result:
+                self.assertEqual(request["version_digest"], result["version_digest"])
+                self.assertNotIn("manifest_content", result)
+                self.assertNotIn("reported_status", result)
+
     def test_all_files(self):
         skills = verified_skills(self.snapshot, self.state)
         self.assertTrue(skills)
@@ -171,6 +211,10 @@ class SnapshotTest(unittest.TestCase):
         feed = json.dumps({"version": state["feed"]["version"] + 1, "revoked": [a]})
         denied = dict.fromkeys(state["quarantined"] + [b], "test")
         quarantine = json.dumps({"version": state["quarantine"]["version"] + 1, "quarantine": denied})
+        with patch("export.read_feed", side_effect=[feed, quarantine]):
+            denied_requests = [dict(repo_url=s["repo_url"], version_digest=s["provenance"]["sha256"],
+                                    format_type="skill_md") for s in skills if s["provenance"]["sha256"] in (a, b)]
+            self.assertEqual(lookup(denied_requests, self.snapshot, self.state), [None]*len(denied_requests))
         with patch("export.read_feed", side_effect=[feed, quarantine]):
             actual = verified_skills(self.snapshot, self.state)
         self.assertEqual(actual, [s for s in skills if s["provenance"]["sha256"] not in (a, b)])

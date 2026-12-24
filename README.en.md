@@ -16,7 +16,7 @@ This public catalog powers [Lyrito](https://github.com/SerialNumber9/Lyrito). We
 
 ## Use the catalog
 
-Start with the [integration examples](Integrations/README.en.md) to search extensions in TypeScript or Python, or export verified Skills for OpenCode and the experimental Open Design catalog format.
+Start with [one-command search](Integrations/README.en.md#search-in-one-command) or [batch verification](Integrations/README.en.md#verify-versions) for specific versions of Skills, plugins and MCP configurations. Export examples cover OpenCode and the experimental Open Design format.
 
 **Try one Skill in OpenCode.** Merge this into your project’s `opencode.json`. If `skills.urls` already exists, append the URL.
 

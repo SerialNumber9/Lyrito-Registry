@@ -3,6 +3,7 @@ import argparse
 import json
 from pathlib import Path
 import re
+import subprocess
 
 FORMATS = ("skill_md", "agent_plugin_v1", "mcp_json")
 SOURCE = re.compile(r"https://github\.com/[\w.-]+/[\w.-]+/tree/[a-f0-9]{40}/[\w./-]+", re.ASCII)
@@ -32,10 +33,22 @@ def parse_cards(data: object, kind: str | None = None, query: str = "") -> list[
     return results
 
 
+def fetch_cards():
+    """Read just the unsigned preview with the local GitHub CLI."""
+    return json.loads(subprocess.check_output([
+        "gh", "api", "--hostname", "github.com",
+        "repos/SerialNumber9/Lyrito-Registry/contents/cards.json?ref=main",
+        "-H", "Accept: application/vnd.github.raw+json",
+    ]))
+
+
 if __name__ == "__main__":
     cli = argparse.ArgumentParser(description=__doc__)
-    cli.add_argument("cards", type=Path)
+    source = cli.add_mutually_exclusive_group(required=True)
+    source.add_argument("cards", nargs="?", type=Path)
+    source.add_argument("--live", action="store_true", help="Fetch only cards.json via gh")
     cli.add_argument("--format", choices=FORMATS)
     cli.add_argument("--query", default="")
     args = cli.parse_args()
-    print(json.dumps(parse_cards(json.loads(args.cards.read_bytes()), args.format, args.query), indent=2))
+    data = fetch_cards() if args.live else json.loads(args.cards.read_bytes())
+    print(json.dumps(parse_cards(data, args.format, args.query), indent=2))

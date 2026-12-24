@@ -40,13 +40,26 @@ export function parseCards(data: unknown, kind?: string, query = ""): Preview[] 
   return results;
 }
 
+/** Fetch just the unsigned preview via gh in Node. */
+export async function fetchCards(): Promise<unknown> {
+  const { spawn } = await import("node:child_process");
+  const { once } = await import("node:events");
+  const { json } = await import("node:stream/consumers");
+  const child = spawn("gh", ["api", "--hostname", "github.com",
+    "repos/SerialNumber9/Lyrito-Registry/contents/cards.json?ref=main",
+    "-H", "Accept: application/vnd.github.raw+json"], { stdio: ["ignore", "pipe", "inherit"] });
+  const [[code], data] = await Promise.all([once(child, "close"), json(child.stdout)]);
+  if (code !== 0) throw new Error("Unable to fetch cards.json");
+  return data;
+}
+
 if (import.meta.main) {
   const { readFile } = await import("node:fs/promises");
   const { parseArgs } = await import("node:util");
   const { values, positionals } = parseArgs({
-    allowPositionals: true, options: { format: { type: "string" }, query: { type: "string" } },
+    allowPositionals: true, options: { live: { type: "boolean" }, format: { type: "string" }, query: { type: "string" } },
   });
-  if (positionals.length !== 1) throw new Error("Pass the path to cards.json");
-  const data = JSON.parse(await readFile(positionals[0], "utf8"));
+  if (positionals.length !== (values.live ? 0 : 1)) throw new Error("Pass cards.json or --live");
+  const data = values.live ? await fetchCards() : JSON.parse(await readFile(positionals[0], "utf8"));
   console.log(JSON.stringify(parseCards(data, values.format, values.query), null, 2));
 }

@@ -21,7 +21,7 @@ def resolve_commit(endpoint, query):
     return commit
 
 
-def download(output: Path, signed_catalog=False) -> str:
+def download(output: Path, signed_catalog=False, *, include_cards=True) -> str:
     if output.exists() or output.is_symlink():
         raise FileExistsError(output)
     commit = resolve_commit("/commits/main", ".sha")
@@ -36,6 +36,8 @@ def download(output: Path, signed_catalog=False) -> str:
         stage = Path(tmp) / "snapshot"
         (stage / "public").mkdir(parents=True)
         for path in FILES:
+            if not include_cards and path == "cards.json":
+                continue
             ref = catalog_ref if path == "upstream.json" else commit
             data = subprocess.check_output([
                 "gh", "api", "--hostname", "github.com", f"{REPO}/contents/{path}?ref={ref}",

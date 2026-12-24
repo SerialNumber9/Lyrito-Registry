@@ -18,7 +18,7 @@
 
 ## 接入目录
 
-从 [Integrations 接入示例](Integrations/README.md) 开始。用 TypeScript 或 Python 搜索扩展，或将经过验证的 Skill 导出为 OpenCode 静态目录和 Open Design 实验性目录。
+从 [一条命令搜索](Integrations/README.md#一条命令搜索) 开始，或用 [批量核验](Integrations/README.md#核验指定版本) 为 Skill、Plugin 和 MCP 配置匹配指定版本的审查信息。另提供 OpenCode 与 Open Design 实验性格式的导出示例。
 
 **在 OpenCode 里试用一个 Skill**。将以下配置合并到项目的 `opencode.json`。已有 `skills.urls` 时，只需追加网址。
 

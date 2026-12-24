@@ -2,48 +2,34 @@
 
 [English](README.en.md) · [返回 Registry](../README.md)
 
-Lyrito 维护者可用 [Eclipse AI Registry 适配器](eclipse-ai-registry/README.md) 在本地生成指定版本的 Skill、Plugin 和 MCP 配置审批草稿。
+## 一条命令搜索
 
-要在应用里加一个扩展搜索框，可以直接复制 [preview.ts](preview.ts) 或 [preview.py](preview.py)。要给 Agent 提供可下载的 Skill，先用 [export.py](export.py) 校验签名和撤回记录，再发布生成的目录。
-
-以下命令均在 Lyrito-Registry 仓库根目录执行。使用 Python 3.10+、已登录的 GitHub CLI，运行 TypeScript 示例还需要 Node.js 24.2+。
-
-## 预览和搜索
-
-已有 `cards.json` 时可直接执行后两条命令。下载脚本通过本机 `gh api` 获取数据，目标目录必须尚不存在。
+在 Registry 根目录任选一条执行。本地预览无需登录、联网或安装 SDK。
 
 ```sh
-python Integrations/snapshot.py ../lyrito-snapshot --signed-catalog
-python Integrations/preview.py ../lyrito-snapshot/cards.json --query github --format agent_plugin_v1
-node Integrations/preview.ts ../lyrito-snapshot/cards.json --query github --format agent_plugin_v1
+python Integrations/preview.py cards.json --query github --format agent_plugin_v1
+node Integrations/preview.ts cards.json --query github --format agent_plugin_v1
 ```
 
-在自己的项目里传入解析后的 JSON 数组即可。格式可选 `skill_md`、`agent_plugin_v1` 和 `mcp_json`。省略格式即可跨类型搜索。
+使用 Python 3.10+ 或 Node.js 24.2+。把 `cards.json` 换成 `--live`，即可通过已登录的 GitHub CLI 只下载最新预览。要给应用加搜索框，复制 [preview.ts](preview.ts) 或 [preview.py](preview.py)，每次刷新读取一次数据，在本地筛选。省略格式即可跨类型搜索，也可指定 `skill_md`、`agent_plugin_v1` 或 `mcp_json`。
 
 ```ts
-import { readFile } from "node:fs/promises";
-import { parseCards } from "./Integrations/preview.ts";
-
-const data = JSON.parse(await readFile("../lyrito-snapshot/cards.json", "utf8"));
-const matches = parseCards(data, undefined, "github");
-console.log(matches.slice(0, 3));
+import { fetchCards, parseCards } from "./Integrations/preview.ts";
+const cards = await fetchCards(); // Node + gh
+console.log(parseCards(cards, undefined, "github").slice(0, 3));
 ```
 
 ```python
-import json
-from pathlib import Path
-from Integrations.preview import parse_cards
-
-data = json.loads(Path("../lyrito-snapshot/cards.json").read_bytes())
-matches = parse_cards(data, query="github")
-print(matches[:3])
+from Integrations.preview import fetch_cards, parse_cards
+cards = fetch_cards()  # gh
+print(parse_cards(cards, query="github")[:3])
 ```
 
-**预览数据没有签名。** 两个示例校验字段、固定提交的来源链接和摘要格式，返回名称、描述、来源、格式、版本摘要与 `reported_status`。界面请按纯文本显示。即使状态为 `PASS`，也不能用它批准安装。预览数量可能多于签名目录中的条目。
+已有 JSON 数组时，直接传给解析函数即可。**卡片未签名**，名称和描述应按纯文本显示。即使 `reported_status` 为 `PASS`，也不能据此批准安装。
 
-## 导出已核验的 Skill
+## 核验指定版本
 
-导出器复用 [Lyrito 客户端](https://github.com/SerialNumber9/Lyrito) 的 `registry.catalog.verify`。准备一份可信的客户端源码，生产环境请固定到审阅过的提交。如已有相邻的 `../Lyrito`，跳过克隆。
+[lookup.py](lookup.py) 从标准输入读取 JSON 数组，按原顺序返回核验结果，任何语言的后端都可以调用。核验和导出都依赖可信的 [Lyrito 客户端源码](https://github.com/SerialNumber9/Lyrito)，以复用验签逻辑和脚本审查记录。已有源码可跳过克隆，生产环境请固定到审阅过的提交。
 
 ```sh
 gh repo clone SerialNumber9/Lyrito ../Lyrito
@@ -52,7 +38,40 @@ python -m pip install cryptography
 
 在 PowerShell 中执行 `$env:PYTHONPATH = (Resolve-Path ../Lyrito).Path`，在 Bash 中执行 `export PYTHONPATH="$(cd ../Lyrito && pwd)"`。不要将下载的数据目录加入模块搜索路径。
 
+使用已登录的 `gh`，任选下面一条命令。核验器每批只下载一次签名数据。已有本地快照时，在命令末尾加 `--snapshot ../lyrito-snapshot` 即可离线核验。
+
 ```sh
+node Integrations/preview.ts cards.json --query github --format agent_plugin_v1 | python Integrations/lookup.py --state ../lookup-state.json
+python Integrations/preview.py cards.json --query github --format agent_plugin_v1 | python Integrations/lookup.py --state ../lookup-state.json
+```
+
+| 返回值 | 应用如何处理 |
+| --- | --- |
+| 对象 | 固定到提交的 `repo_url`、`version_digest` 和 `format_type` 完全匹配。采用返回的名称、描述、版本信息和客户端推导的 `security_tier`。如有 `script_review`，请展示脚本权限和风险。 |
+| `null` | 暂无可用记录，可能已变更、撤回或隔离。清除旧标记，不按同名扩展补配。 |
+| 退出码非零 | 请求格式错误、下载失败或核验异常。丢弃输出，提示暂时无法核验。 |
+
+输入只需上述三个匹配字段，其他字段不参与核验。安装前仍要核对实际文件，命中记录不代表远程服务行为已验证，也不授予运行权限。每个写入进程独占一份受保护的持久检查点，保存在快照目录外。定期重新拉取数据才能感知撤回。
+
+Python 后端也可直接调用。传入本地快照路径，或传入 None 通过 gh 下载。
+
+```python
+import json
+from pathlib import Path
+from Integrations.lookup import lookup
+from Integrations.preview import parse_cards
+
+cards = parse_cards(json.loads(Path("cards.json").read_bytes()), query="github")
+results = lookup(cards, None, Path("../lookup-state.json"))
+print(results[:3])
+```
+
+## 导出已核验的 Skill
+
+先下载快照到新目录。独立导出任务应分别保存检查点。
+
+```sh
+python Integrations/snapshot.py ../lyrito-snapshot --signed-catalog
 python Integrations/export.py opencode ../opencode-skills --snapshot ../lyrito-snapshot --state ../lyrito-state.json --skill codebase-exploration
 python Integrations/export.py open-design ../open-design-skills --snapshot ../lyrito-snapshot --state ../lyrito-state.json
 ```
@@ -96,10 +115,12 @@ python Integrations/export.py opencode-dual ../site --snapshot ../lyrito-snapsho
 
 ## 更新与信任边界
 
-- 默认快照固定在同一个 `main` 提交。`--signed-catalog` 仅将 `upstream.json` 取自最近一次更新 `sources.json` 的提交，并核对摘要。策略、撤回、隔离和预览仍取自当前提交。下载步骤只准备数据，导出步骤才验证签名。
-- 导出器验证来源策略的签名、有效期、仓库身份和包摘要，另验撤回与隔离列表的签名，排除命中的版本。旧客户端缺少脚本人工审核校验时，遇到非文档附件会停止。签名不保证运行时安全，宿主仍需限制权限。
+- 默认快照固定在同一个 `main` 提交。`--signed-catalog` 仅将 `upstream.json` 取自最近一次更新 `sources.json` 的提交，并核对摘要。策略、撤回、隔离和预览仍取自当前提交。下载步骤只准备数据，核验或导出时才验证签名。
+- 导出器验证来源策略的签名、有效期、仓库身份和包摘要，另验撤回与隔离列表的签名，排除命中的版本。旧客户端缺少脚本审核校验时，遇到非文档附件会停止。签名不保证运行时安全，宿主仍需限制权限。
 - `--state` 保存已见策略版本、摘要和撤回记录。首次运行需使用可信的新快照。后续保留同一份受保护的状态文件，放在发布目录外，单进程写入。版本倒退、同版本内容变更或隔离记录消失都会中止。
 - 每次刷新使用新目录。检查成功后整体切换，及时下线被撤回的文件并处理缓存。静态导出不会自动同步，导出失败时应检查旧目录是否仍适合提供下载。生成的索引没有 Lyrito 签名，使用方需信任托管方。
+
+Lyrito 维护者可用 [Eclipse AI Registry 适配器](eclipse-ai-registry/README.md) 在本地生成指定版本的 Skill、Plugin 和 MCP 配置审批草稿。
 
 ## 测试
 
