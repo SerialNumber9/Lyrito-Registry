@@ -21,7 +21,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: SerialNumber9/Lyrito
-          ref: d21d1041d204ab8bc0a113d460ee91121eb03adc
+          ref: 825a9fc3fff33dfb7a5712ffc8ebb99dd723fba2
           path: app
           persist-credentials: false
       - run: python -m pip install cryptography==46.0.5

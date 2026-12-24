@@ -18,6 +18,8 @@ This public catalog powers [Lyrito](https://github.com/SerialNumber9/Lyrito). We
 
 Start with [one-command search](Integrations/README.en.md#search-in-one-command) or [batch verification](Integrations/README.en.md#verify-versions) for specific versions of Skills, plugins and MCP configurations. Export examples cover OpenCode and the experimental Open Design format.
 
+Use the [Python and Node.js SDKs](Integrations/README.en.md#install-the-sdk) for verified search and offline checks, or try the local [MCP Skills server](Integrations/mcp_skills.py) for document-only Skills.
+
 **Try one Skill in OpenCode.** Merge this into your project’s `opencode.json`. If `skills.urls` already exists, append the URL.
 
 ```json

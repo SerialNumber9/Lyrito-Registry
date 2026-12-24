@@ -27,16 +27,38 @@ print(parse_cards(cards, query="github")[:3])
 
 Already have a JSON array? Pass it directly to the parser. **Cards are unsigned.** Render names and descriptions as plain text. Even a `reported_status` of `PASS` cannot authorize an install.
 
-## Verify versions
+## Install the SDK
 
-[lookup.py](lookup.py) reads a JSON array on stdin and returns one result per item, in order. Use it as a backend step from any language. Both lookup and export need a trusted [Lyrito checkout](https://github.com/SerialNumber9/Lyrito) for the verifier and script reviews. Skip cloning if already present. Pin a reviewed client revision in production.
+Extract the lyrito-sdk artifact from a successful [SDK build](https://github.com/SerialNumber9/Lyrito-Registry/actions/workflows/sdk.yml) on main. Run these commands there in a Python 3.10+ virtual environment. Only Node.js backends (20+, ESM) need the second command.
 
 ```sh
-gh repo clone SerialNumber9/Lyrito ../Lyrito
-python -m pip install cryptography
+python -m pip install ./lyrito_registry-0.1.15-py3-none-any.whl
+npm install ./lyrito-registry-0.1.0.tgz
 ```
 
-Run `$env:PYTHONPATH = (Resolve-Path ../Lyrito).Path` in PowerShell or `export PYTHONPATH="$(cd ../Lyrito && pwd)"` in Bash. Keep the downloaded data directory off the Python module search path.
+From source, run `python -m pip install ../Lyrito` and optionally `npm install ./Integrations` from the Registry root with a trusted [Lyrito](https://github.com/SerialNumber9/Lyrito) checkout alongside it. The Node adapter calls the installed Python verifier in isolated mode. Set `python` to the absolute interpreter path if needed. Live requests require authenticated `gh`.
+
+```python
+from pathlib import Path
+from registry.sdk import search, lookup
+
+state = Path("./private/lyrito.json")
+rows = search("github", state=state)
+print(rows[:3])
+```
+
+```js
+import { search, lookup } from "@lyrito/registry";
+const options = { state: "./private/lyrito.json" };
+const rows = await search("github", options);
+console.log(rows.slice(0, 3));
+```
+
+For offline use, run `lyrito-snapshot ../snapshot --signed-catalog` once online. Pass `snapshot=Path("../snapshot")` in Python or add `snapshot: "../snapshot"` to the Node options. Use `lookup(rows, state=state)` or `await lookup(rows, options)` to recheck saved identities on refresh. The installed `lyrito-lookup` accepts the same flags as the script below.
+
+## Verify versions
+
+Read a JSON array from stdin and return one result per request in the original order.
 
 For a live lookup, run either pipeline with authenticated `gh`. The lookup fetches signed data once per batch. To reuse a local snapshot, append `--snapshot ../lyrito-snapshot` to the lookup command.
 
@@ -58,13 +80,32 @@ In Python, pass a local snapshot path or use None to fetch via gh.
 ```python
 import json
 from pathlib import Path
-from Integrations.lookup import lookup
+from registry.sdk import lookup
 from Integrations.preview import parse_cards
 
 cards = parse_cards(json.loads(Path("cards.json").read_bytes()), query="github")
-results = lookup(cards, None, Path("../lookup-state.json"))
+results = lookup(cards, state=Path("../lookup-state.json"))
 print(results[:3])
 ```
+
+## MCP Skills (SEP-2640)
+
+[Server](mcp_skills.py) · [Client smoke test](check_mcp.py) · [Tests](test_mcp_skills.py)
+
+From the Registry root, use Python 3.11+ with the SDK installed and authenticated gh for live requests.
+
+```sh
+python -m pip install "mcp[skills]==2.4.1" cryptography PyYAML
+python Integrations/mcp_skills.py --http --state ../lyrito-mcp-state.json
+# In another terminal in the same environment
+python Integrations/check_mcp.py
+```
+
+This starts a local, unauthenticated test endpoint at `http://127.0.0.1:8000/mcp`. Do not expose it publicly. Omit `--http` for stdio. Use absolute paths in client configs. Repeat `--skill NAME` to restrict the list. Missing or withdrawn names disappear. Use `--root ../lyrito-snapshot` to read an existing signed snapshot instead of downloading. Set `LYRITO_TEST_SNAPSHOT` to that path to enable the stdio test.
+
+The provisional SDK extension serves discovery, lookup, directory and resource reads. No installation or execution. Only compatible document-only Skills are exposed. A script excludes the whole package. The package digest in each URI prevents old links from serving a new revision. Check individual resource digests with the SDK. The source and package digest in `_meta` describe server-side verification, not independent proof for a remote client.
+
+On first access and after `--refresh-seconds` (default 3600), one request rebuilds the catalog while others wait. Signed policy, withdrawals and quarantine are rechecked before serving. A failed refresh fails the request and the next request retries. Updates are invisible until refresh. Re-list to see changes. Protect and reuse a private checkpoint per single writer. The server does not invalidate client caches or enforce per-user authorization.
 
 ## Export verified Skills
 
@@ -126,7 +167,7 @@ Lyrito maintainers can [stage version-specific Skill, Plugin and MCP configurati
 
 ```sh
 python -m unittest discover -s Integrations -v
-node --test Integrations/test_preview.ts
+node --test Integrations/test_preview.ts Integrations/test_sdk.mjs
 ```
 
-Set `LYRITO_TEST_SNAPSHOT` to the downloaded snapshot directory with `PYTHONPATH` configured as above to also check byte equality, tampering, script review and withdrawals.
+Set `LYRITO_TEST_SNAPSHOT` to the downloaded snapshot directory with the SDK installed to also check byte equality, tampering, script review and withdrawals.

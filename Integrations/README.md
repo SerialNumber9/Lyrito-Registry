@@ -27,16 +27,38 @@ print(parse_cards(cards, query="github")[:3])
 
 已有 JSON 数组时，直接传给解析函数即可。**卡片未签名**，名称和描述应按纯文本显示。即使 `reported_status` 为 `PASS`，也不能据此批准安装。
 
-## 核验指定版本
+## 安装 SDK
 
-[lookup.py](lookup.py) 从标准输入读取 JSON 数组，按原顺序返回核验结果，任何语言的后端都可以调用。核验和导出都依赖可信的 [Lyrito 客户端源码](https://github.com/SerialNumber9/Lyrito)，以复用验签逻辑和脚本审查记录。已有源码可跳过克隆，生产环境请固定到审阅过的提交。
+从 main 分支成功的 [SDK 构建](https://github.com/SerialNumber9/Lyrito-Registry/actions/workflows/sdk.yml) 下载 lyrito-sdk，解压后在该目录中执行。使用 Python 3.10+ 虚拟环境。仅 Node.js 后端（20+、ESM）需要第二条命令。
 
 ```sh
-gh repo clone SerialNumber9/Lyrito ../Lyrito
-python -m pip install cryptography
+python -m pip install ./lyrito_registry-0.1.15-py3-none-any.whl
+npm install ./lyrito-registry-0.1.0.tgz
 ```
 
-在 PowerShell 中执行 `$env:PYTHONPATH = (Resolve-Path ../Lyrito).Path`，在 Bash 中执行 `export PYTHONPATH="$(cd ../Lyrito && pwd)"`。不要将下载的数据目录加入模块搜索路径。
+从源码安装时，在本仓库根目录运行 `python -m pip install ../Lyrito`，Node 项目再运行 `npm install ./Integrations`。同级目录需有可信的 [Lyrito](https://github.com/SerialNumber9/Lyrito) 源码。Node 适配器以隔离模式调用同一套 Python 核验逻辑，可通过 `python` 选项指定解释器绝对路径。在线查询需要已登录的 `gh`。
+
+```python
+from pathlib import Path
+from registry.sdk import search, lookup
+
+state = Path("./private/lyrito.json")
+rows = search("github", state=state)
+print(rows[:3])
+```
+
+```js
+import { search, lookup } from "@lyrito/registry";
+const options = { state: "./private/lyrito.json" };
+const rows = await search("github", options);
+console.log(rows.slice(0, 3));
+```
+
+离线使用前先联网执行 `lyrito-snapshot ../snapshot --signed-catalog`。Python 增加 `snapshot=Path("../snapshot")`，Node 在选项中加入 `snapshot: "../snapshot"`。刷新时用 `lookup(rows, state=state)` 或 `await lookup(rows, options)` 重新核验已保存的版本。安装后的 `lyrito-lookup` 与下方仓库脚本接受相同参数。
+
+## 核验指定版本
+
+从标准输入读取 JSON 数组，按原顺序为每项返回一条结果。
 
 使用已登录的 `gh`，任选下面一条命令。核验器每批只下载一次签名数据。已有本地快照时，在命令末尾加 `--snapshot ../lyrito-snapshot` 即可离线核验。
 
@@ -58,13 +80,32 @@ Python 后端也可直接调用。传入本地快照路径，或传入 None 通�
 ```python
 import json
 from pathlib import Path
-from Integrations.lookup import lookup
+from registry.sdk import lookup
 from Integrations.preview import parse_cards
 
 cards = parse_cards(json.loads(Path("cards.json").read_bytes()), query="github")
-results = lookup(cards, None, Path("../lookup-state.json"))
+results = lookup(cards, state=Path("../lookup-state.json"))
 print(results[:3])
 ```
+
+## MCP Skills（SEP-2640）
+
+[服务端](mcp_skills.py) · [客户端验证](check_mcp.py) · [测试](test_mcp_skills.py)
+
+在 Registry 根目录运行，使用已安装 SDK 的 Python 3.11+ 环境。在线查询需要已登录的 gh。
+
+```sh
+python -m pip install "mcp[skills]==2.4.1" cryptography PyYAML
+python Integrations/mcp_skills.py --http --state ../lyrito-mcp-state.json
+# 在相同环境的另一个终端运行
+python Integrations/check_mcp.py
+```
+
+测试地址为 `http://127.0.0.1:8000/mcp`，仅限本机，无鉴权，请勿公开。去掉 `--http` 即为 stdio。客户端配置请使用绝对路径。可重复指定 `--skill 名称` 限定范围，缺失或撤回的条目会消失。用 `--root ../lyrito-snapshot` 可改读本地签名快照。设置环境变量 `LYRITO_TEST_SNAPSHOT` 指向该目录可启用 stdio 测试。
+
+基于 SDK 实验性扩展，提供发现、详情、目录与文件读取，不安装、不执行。仅展示兼容协议的纯文档 Skill，带脚本的包整体排除。URI 包含整包摘要，旧链接不会指向新版本。客户端应通过 SDK 核验单个文件摘要。`_meta` 中的来源和整包摘要由服务端提供，远程客户端仍需信任服务端。
+
+首次请求及缓存到期后按需重建目录，`--refresh-seconds` 默认 3600 秒。刷新时其他请求等待，重新核验签名、撤回与隔离记录。失败时停止提供过期数据，下次请求重试。刷新前无法感知新变更，客户端需重新拉取列表。每个实例独占并持久保存受保护的检查点。服务端不清除客户端缓存，也不做多用户权限隔离。
 
 ## 导出已核验的 Skill
 
@@ -126,7 +167,7 @@ Lyrito 维护者可用 [Eclipse AI Registry 适配器](eclipse-ai-registry/READM
 
 ```sh
 python -m unittest discover -s Integrations -v
-node --test Integrations/test_preview.ts
+node --test Integrations/test_preview.ts Integrations/test_sdk.mjs
 ```
 
-设置环境变量 `LYRITO_TEST_SNAPSHOT` 指向上面下载的快照，并配置好 `PYTHONPATH`，即可额外测试逐文件一致性、篡改、脚本门槛与撤回。
+设置环境变量 `LYRITO_TEST_SNAPSHOT` 指向上面下载的快照，并安装 SDK，即可额外测试逐文件一致性、篡改、脚本门槛与撤回。

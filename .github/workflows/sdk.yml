@@ -1,0 +1,54 @@
+name: Build and test Registry SDK
+on:
+  push:
+    branches: [main]
+    paths: ['Integrations/**', '.github/workflows/sdk.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  packages:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: SerialNumber9/Lyrito
+          ref: 825a9fc3fff33dfb7a5712ffc8ebb99dd723fba2
+          path: app
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Build and install packages
+        run: |
+          mkdir packages
+          python -m pip wheel ./app --no-deps -w packages
+          python -m pip install packages/*.whl "mcp[skills]==2.4.1" PyYAML
+          npm pack ./Integrations --pack-destination packages
+          cd packages
+          npm install --no-audit --no-fund --ignore-scripts ./*.tgz
+          node --input-type=module -e "import { lookup } from '@lyrito/registry'; await lookup([], {state:'check.json'})"
+      - name: Test against checked-out signed data
+        run: |
+          export LYRITO_TEST_SNAPSHOT="$RUNNER_TEMP/signed-test-data"
+          mkdir -p "$LYRITO_TEST_SNAPSHOT/public"
+          cp sources.json upstream.json cards.json quarantine.json "$LYRITO_TEST_SNAPSHOT/"
+          cp public/feed.json "$LYRITO_TEST_SNAPSHOT/public/"
+          python -m unittest discover -s Integrations
+          python -m unittest discover -s Integrations/eclipse-ai-registry
+          node --test Integrations/test_preview.ts Integrations/test_sdk.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lyrito-sdk
+          if-no-files-found: error
+          path: |
+            packages/*.whl
+            packages/*.tgz

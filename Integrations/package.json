@@ -1,0 +1,15 @@
+{
+  "name": "@lyrito/registry",
+  "version": "0.1.0",
+  "description": "Read signed Lyrito extension metadata through the installed Lyrito Python SDK",
+  "type": "module",
+  "license": "AGPL-3.0-only",
+  "engines": { "node": ">=20" },
+  "exports": { ".": { "types": "./index.d.mts", "import": "./index.mjs" } },
+  "files": ["index.mjs", "index.d.mts", "README.en.md", "LICENSE"],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/SerialNumber9/Lyrito-Registry.git",
+    "directory": "Integrations"
+  }
+}

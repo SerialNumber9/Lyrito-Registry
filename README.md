@@ -20,6 +20,8 @@
 
 从 [一条命令搜索](Integrations/README.md#一条命令搜索) 开始，或用 [批量核验](Integrations/README.md#核验指定版本) 为 Skill、Plugin 和 MCP 配置匹配指定版本的审查信息。另提供 OpenCode 与 Open Design 实验性格式的导出示例。
 
+用 [Python 和 Node.js SDK](Integrations/README.md#安装-sdk) 搜索已核验的扩展，支持离线批量核验。也可通过本地 [MCP Skills 服务](Integrations/mcp_skills.py) 读取纯文档 Skill。
+
 **在 OpenCode 里试用一个 Skill**。将以下配置合并到项目的 `opencode.json`。已有 `skills.urls` 时，只需追加网址。
 
 ```json
@@ -100,7 +102,7 @@
 将 Lyrito 和 Lyrito-Registry 克隆到同一父目录，在本仓库使用 Python 3.10+ 和 OpenSSL 3 运行以下命令（PowerShell）。
 
 ```powershell
-$env:PYTHONPATH = (Resolve-Path ../Lyrito).Path
+python -m pip install ../Lyrito
 python -I verify.py
 python -m unittest test_catalog
 ```

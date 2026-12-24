@@ -9,7 +9,8 @@ from zipfile import ZipFile
 from unittest.mock import patch
 
 from cryptography.exceptions import InvalidSignature
-from export import checkpoint, export, verified_skills
+from export import export, verified_skills
+from registry.sdk.policy import checkpoint
 from pages import build
 from preview import fetch_cards, parse_cards
 from lookup import lookup
@@ -52,8 +53,8 @@ class IntegrationTest(unittest.TestCase):
             self.assertTrue(endpoint.endswith("?ref=" + SHA))
             return json.dumps(policy).encode() if "/sources.json?" in endpoint else b"{}"
 
-        with TemporaryDirectory() as d, patch("snapshot.resolve_commit", side_effect=[SHA, old] * 2), \
-                patch("snapshot.subprocess.check_output", side_effect=fetch):
+        with TemporaryDirectory() as d, patch("registry.sdk.snapshot.resolve_commit", side_effect=[SHA, old] * 2), \
+                patch("registry.sdk.snapshot.subprocess.check_output", side_effect=fetch):
             out = Path(d) / "snapshot"
             download(out, signed_catalog=True)
             self.assertEqual((out / "upstream.json").read_bytes(), content)
@@ -70,7 +71,7 @@ class IntegrationTest(unittest.TestCase):
                           get.call_args.args[0])
 
     def test_lookup_no_download_for_empty_or_invalid_batch(self):
-        with patch("lookup.download") as download_snapshot:
+        with patch("registry.sdk.download") as download_snapshot:
             self.assertEqual(lookup([], None, Path("unused")), [])
             with self.assertRaises(ValueError):
                 lookup([CARD, {}], None, Path("unused"))
@@ -211,11 +212,11 @@ class SnapshotTest(unittest.TestCase):
         feed = json.dumps({"version": state["feed"]["version"] + 1, "revoked": [a]})
         denied = dict.fromkeys(state["quarantined"] + [b], "test")
         quarantine = json.dumps({"version": state["quarantine"]["version"] + 1, "quarantine": denied})
-        with patch("export.read_feed", side_effect=[feed, quarantine]):
+        with patch("registry.sdk.policy.read_feed", side_effect=[feed, quarantine]):
             denied_requests = [dict(repo_url=s["repo_url"], version_digest=s["provenance"]["sha256"],
                                     format_type="skill_md") for s in skills if s["provenance"]["sha256"] in (a, b)]
             self.assertEqual(lookup(denied_requests, self.snapshot, self.state), [None]*len(denied_requests))
-        with patch("export.read_feed", side_effect=[feed, quarantine]):
+        with patch("registry.sdk.policy.read_feed", side_effect=[feed, quarantine]):
             actual = verified_skills(self.snapshot, self.state)
         self.assertEqual(actual, [s for s in skills if s["provenance"]["sha256"] not in (a, b)])
         with self.assertRaisesRegex(ValueError, "rollback"):
