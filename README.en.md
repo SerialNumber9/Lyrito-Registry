@@ -20,11 +20,11 @@ Start with [one-command search](Integrations/README.en.md#search-in-one-command)
 
 Use the [Python and Node.js SDKs](Integrations/README.en.md#install-the-sdk) for verified search and offline checks, or try the local [MCP Skills server](Integrations/mcp_skills.py) for document-only Skills.
 
-Install the [Python SDK](https://pypi.org/project/lyrito-registry/) in a Python 3.10+ virtual environment. Node.js 20+ backends also need the Node adapter from the [SDK build](https://github.com/SerialNumber9/Lyrito-Registry/actions/workflows/sdk.yml) (extract the .tgz into the project). It calls the Python verifier, so keep the environment active or pass the interpreter path as `python`.
+Install the [Python SDK](https://pypi.org/project/lyrito-registry/) in a Python 3.10+ virtual environment. Node.js 20+ backends also need the [npm adapter](https://www.npmjs.com/package/@lyrito/registry). It calls the Python verifier, so keep the environment active or pass the interpreter path as `python`.
 
 ```sh
 python -m pip install lyrito-registry
-npm install ./lyrito-registry-0.1.0.tgz  # Node.js only
+npm install @lyrito/registry  # Node.js only
 ```
 
 **Try one Skill in OpenCode.** Merge this into your project’s `opencode.json`. If `skills.urls` already exists, append the URL.

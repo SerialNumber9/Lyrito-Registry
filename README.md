@@ -22,11 +22,11 @@
 
 用 [Python 和 Node.js SDK](Integrations/README.md#安装-sdk) 搜索已核验的扩展，支持离线批量核验。也可通过本地 [MCP Skills 服务](Integrations/mcp_skills.py) 读取纯文档 Skill。
 
-在 Python 3.10+ 虚拟环境中安装 [Python SDK](https://pypi.org/project/lyrito-registry/)。Node.js 20+ 后端还需安装 Node 适配器，请将 [SDK 构建产物](https://github.com/SerialNumber9/Lyrito-Registry/actions/workflows/sdk.yml) 中的 .tgz 文件解压到项目目录。适配器会调用 Python 核验器，运行时请保持虚拟环境激活，或通过 `python` 选项指定解释器路径。
+在 Python 3.10+ 虚拟环境中安装 [Python SDK](https://pypi.org/project/lyrito-registry/)。Node.js 20+ 后端还需安装 [npm 适配器](https://www.npmjs.com/package/@lyrito/registry)。适配器会调用 Python 核验器，运行时请保持虚拟环境激活，或通过 `python` 选项指定解释器路径。
 
 ```sh
 python -m pip install lyrito-registry
-npm install ./lyrito-registry-0.1.0.tgz  # 仅 Node.js 后端需要
+npm install @lyrito/registry  # 仅 Node.js 后端需要
 ```
 
 **在 OpenCode 里试用一个 Skill**。将以下配置合并到项目的 `opencode.json`。已有 `skills.urls` 时，只需追加网址。
