@@ -29,14 +29,14 @@ print(parse_cards(cards, query="github")[:3])
 
 ## 安装 SDK
 
-将成功的 [SDK 构建](https://github.com/SerialNumber9/Lyrito-Registry/actions/workflows/sdk.yml) 中的 `lyrito-sdk` 解压到项目目录。使用 Python 3.10+ 虚拟环境，仅 Node.js 20+ 后端需要第二条命令，运行时保持该虚拟环境激活。
+在 Python 3.10+ 虚拟环境中安装 [Python SDK](https://pypi.org/project/lyrito-registry/)。Node.js 20+ 后端还需安装 Node 适配器，请将 [SDK 构建产物](https://github.com/SerialNumber9/Lyrito-Registry/actions/workflows/sdk.yml) 中的 .tgz 文件解压到项目目录。适配器会调用 Python 核验器，运行时请保持虚拟环境激活，或通过 `python` 选项指定解释器路径。
 
 ```sh
-python -m pip install ./lyrito_registry-0.1.15-py3-none-any.whl
-npm install ./lyrito-registry-0.1.0.tgz
+python -m pip install lyrito-registry
+npm install ./lyrito-registry-0.1.0.tgz  # 仅 Node.js 后端需要
 ```
 
-从源码安装时，在本仓库根目录运行 `python -m pip install ../Lyrito`，Node 项目再运行 `npm install ./Integrations`。同级目录需有可信的 [Lyrito](https://github.com/SerialNumber9/Lyrito) 源码。Node 适配器以隔离模式调用同一套 Python 核验逻辑，可通过 `python` 选项指定解释器绝对路径。在线查询需要已登录的 `gh`。
+从源码安装时，在本仓库根目录运行 `python -m pip install ../Lyrito`，Node 项目再运行 `npm install ./Integrations`。同级目录需有可信的 [Lyrito](https://github.com/SerialNumber9/Lyrito) 源码。在线查询需要已登录的 `gh`。
 
 ```python
 from pathlib import Path

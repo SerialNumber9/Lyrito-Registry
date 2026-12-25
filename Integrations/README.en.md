@@ -29,14 +29,14 @@ Already have a JSON array? Pass it directly to the parser. **Cards are unsigned.
 
 ## Install the SDK
 
-Extract `lyrito-sdk` from a successful [SDK build](https://github.com/SerialNumber9/Lyrito-Registry/actions/workflows/sdk.yml) into your project. Use a Python 3.10+ virtual environment. Only Node.js 20+ backends need the second command. Keep the Python environment active for the adapter.
+Install the [Python SDK](https://pypi.org/project/lyrito-registry/) in a Python 3.10+ virtual environment. Node.js 20+ backends also need the Node adapter from the [SDK build](https://github.com/SerialNumber9/Lyrito-Registry/actions/workflows/sdk.yml) (extract the .tgz into the project). It calls the Python verifier, so keep the environment active or pass the interpreter path as `python`.
 
 ```sh
-python -m pip install ./lyrito_registry-0.1.15-py3-none-any.whl
-npm install ./lyrito-registry-0.1.0.tgz
+python -m pip install lyrito-registry
+npm install ./lyrito-registry-0.1.0.tgz  # Node.js only
 ```
 
-From source, run `python -m pip install ../Lyrito` and optionally `npm install ./Integrations` from the Registry root with a trusted [Lyrito](https://github.com/SerialNumber9/Lyrito) checkout alongside it. The Node adapter calls the installed Python verifier in isolated mode. Set `python` to the absolute interpreter path if needed. Live requests require authenticated `gh`.
+From source, run `python -m pip install ../Lyrito` and optionally `npm install ./Integrations` from the Registry root with a trusted [Lyrito](https://github.com/SerialNumber9/Lyrito) checkout alongside it. Live requests require authenticated `gh`.
 
 ```python
 from pathlib import Path
