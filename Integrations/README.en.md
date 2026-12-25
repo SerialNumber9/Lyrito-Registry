@@ -29,7 +29,7 @@ Already have a JSON array? Pass it directly to the parser. **Cards are unsigned.
 
 ## Install the SDK
 
-Extract the lyrito-sdk artifact from a successful [SDK build](https://github.com/SerialNumber9/Lyrito-Registry/actions/workflows/sdk.yml) on main. Run these commands there in a Python 3.10+ virtual environment. Only Node.js backends (20+, ESM) need the second command.
+Extract `lyrito-sdk` from a successful [SDK build](https://github.com/SerialNumber9/Lyrito-Registry/actions/workflows/sdk.yml) into your project. Use a Python 3.10+ virtual environment. Only Node.js 20+ backends need the second command. Keep the Python environment active for the adapter.
 
 ```sh
 python -m pip install ./lyrito_registry-0.1.15-py3-none-any.whl

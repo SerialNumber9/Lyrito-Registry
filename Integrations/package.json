@@ -3,6 +3,8 @@
   "version": "0.1.0",
   "description": "Read signed Lyrito extension metadata through the installed Lyrito Python SDK",
   "type": "module",
+  "publishConfig": { "access": "public", "registry": "https://registry.npmjs.org/" },
+  "homepage": "https://github.com/SerialNumber9/Lyrito-Registry/tree/main/Integrations",
   "license": "AGPL-3.0-only",
   "engines": { "node": ">=20" },
   "exports": { ".": { "types": "./index.d.mts", "import": "./index.mjs" } },

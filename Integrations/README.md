@@ -29,7 +29,7 @@ print(parse_cards(cards, query="github")[:3])
 
 ## 安装 SDK
 
-从 main 分支成功的 [SDK 构建](https://github.com/SerialNumber9/Lyrito-Registry/actions/workflows/sdk.yml) 下载 lyrito-sdk，解压后在该目录中执行。使用 Python 3.10+ 虚拟环境。仅 Node.js 后端（20+、ESM）需要第二条命令。
+将成功的 [SDK 构建](https://github.com/SerialNumber9/Lyrito-Registry/actions/workflows/sdk.yml) 中的 `lyrito-sdk` 解压到项目目录。使用 Python 3.10+ 虚拟环境，仅 Node.js 20+ 后端需要第二条命令，运行时保持该虚拟环境激活。
 
 ```sh
 python -m pip install ./lyrito_registry-0.1.15-py3-none-any.whl

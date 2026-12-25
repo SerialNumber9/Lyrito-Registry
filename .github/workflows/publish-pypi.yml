@@ -1,0 +1,53 @@
+name: Publish Lyrito SDK to PyPI
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Upload the checked distributions to PyPI
+        type: boolean
+        required: true
+        default: false
+permissions:
+  contents: read
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main' && github.repository == 'SerialNumber9/Lyrito-Registry'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: SerialNumber9/Lyrito
+          ref: 538cb24eede460f685d2d5529dc5cf4b8d876411
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          python -m pip install build twine
+          python -m build
+          python -m twine check --strict dist/*
+          python -m pip install dist/*.whl
+          python -m unittest discover -s tests -p test_sdk.py
+          cd "$RUNNER_TEMP"
+          echo '[]' | python -I -m registry.sdk --state state.json | grep -Fx '[]'
+          lyrito-snapshot --help
+      - uses: actions/upload-artifact@v4
+        with:
+          name: python-dist
+          path: dist/
+          if-no-files-found: error
+  publish:
+    needs: build
+    if: inputs.publish && github.actor == 'SerialNumber9'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: pypi
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: python-dist
+          path: dist/
+      - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086

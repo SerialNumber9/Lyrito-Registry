@@ -18,7 +18,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: SerialNumber9/Lyrito
-          ref: 825a9fc3fff33dfb7a5712ffc8ebb99dd723fba2
+          ref: 538cb24eede460f685d2d5529dc5cf4b8d876411
           path: app
           persist-credentials: false
       - uses: actions/setup-python@v5
