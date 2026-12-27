@@ -1,4 +1,5 @@
 from datetime import datetime, timezone
+from http.client import IncompleteRead
 import json
 import unittest
 from unittest.mock import Mock
@@ -60,6 +61,16 @@ class OriginTests(unittest.TestCase):
             lookup = Mock(side_effect=[value])
             row, = build([tool(dict(url=URL))], lookup, NOW)["entries"]
             self.assertEqual(row["evidence"], {"status": status})
+
+    def test_broken_response_does_not_drop_other_endpoints(self):
+        tools = [tool(dict(url="https://mcp.management.azure.com")),
+                 tool(dict(url=URL), "b", plugin=True)]
+        for failure in (IncompleteRead(b"partial"), RecursionError()):
+            with self.subTest(error=type(failure).__name__):
+                lookup = Mock(side_effect=[failure, fixture()])
+                first, second = build(tools, lookup, NOW)["entries"]
+                self.assertEqual(first["evidence"], {"status": "unavailable"})
+                self.assertEqual(second["evidence"]["tier"], "first-party")
 
     def test_stale_and_mismatch(self):
         for key, value in [("urlUnchanged", False), ("url", URL + "x"), ("readAt", "2026-12-01T00:00:00Z")]:

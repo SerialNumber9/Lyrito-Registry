@@ -1,5 +1,6 @@
 """Optional, unsigned endpoint attribution for the public verified catalog."""
 from datetime import datetime, timedelta, timezone
+from http.client import HTTPException
 import json
 from pathlib import Path
 import sys
@@ -108,7 +109,8 @@ def build(tools, lookup=fetch, now=None):
             if url not in cache:
                 try:
                     cache[url] = evidence(url, lookup(url), now)
-                except (OSError, ValueError, KeyError, IndexError, TypeError, AttributeError):
+                except (HTTPException, OSError, ValueError, KeyError, IndexError,
+                        TypeError, AttributeError, RecursionError):
                     cache[url] = {"status": "unavailable"}
             rows.append(dict(package=tool["name"], sha256=tool["provenance"]["sha256"],
                              server=key, url=url, evidence=cache[url]))
