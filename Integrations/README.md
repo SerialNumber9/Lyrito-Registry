@@ -171,3 +171,15 @@ node --test Integrations/test_preview.ts Integrations/test_sdk.mjs
 ```
 
 设置环境变量 `LYRITO_TEST_SNAPSHOT` 指向上面下载的快照，并安装 SDK，即可额外测试逐文件一致性、篡改、脚本门槛与撤回。
+
+## MCPOrigin
+
+Pages 构建在签名数据旁生成可选的 **未签名** 文件 `mcp-origin.json`。构建器从通过验签和撤回检查的独立 MCP 配置及插件内的 `mcp.json` 提取地址，仅向 [MCPOrigin](https://mcporigin.dev/docs/)（CC0-1.0）查询 `PUBLIC_ENDPOINTS` 中明确列出的公开 URL，每个地址查询一次。不会转发配置中的请求头、凭据或本地设置。新地址需要单独加入白名单。
+
+按当前已验证包的 `sha256`、服务名 `server` 和完整 `url` 关联 `entries`，编辑地址后清除旧标签。仅在 `evidence.status == "matched"` 时展示原始分级，保留警告。`relativeTo` 是对照组织，不能一律当作运营方。缺失、多义、失败或文件超过 72 小时均不显示归属。构建时拒绝超过 72 小时的数据源和超过 7 天的第一方、第三方观测。相同地址可以复用查询结果，但不同请求头的配置须分别审查。此信息不参与审批、凭据发送或运行时信任决策。
+
+在 Registry 根目录使用与 Pages 工作流相同的 Python 环境运行以下命令。
+
+```sh
+python Integrations/mcporigin.py .pages-state.json mcp-origin.json
+```

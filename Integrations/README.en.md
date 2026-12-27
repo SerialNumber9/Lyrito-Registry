@@ -171,3 +171,15 @@ node --test Integrations/test_preview.ts Integrations/test_sdk.mjs
 ```
 
 Set `LYRITO_TEST_SNAPSHOT` to the downloaded snapshot directory with the SDK installed to also check byte equality, tampering, script review and withdrawals.
+
+## MCPOrigin
+
+The Pages build writes an optional, **unsigned** `mcp-origin.json` next to the signed feed. It queries [MCPOrigin](https://mcporigin.dev/docs/) (CC0-1.0) once per allowlisted public URL in verified MCP configurations and bundled plugin `mcp.json` files. It never forwards configured headers, credentials or local settings. New endpoints need an explicit entry in `PUBLIC_ENDPOINTS`.
+
+Join `entries` to the current verified package by `sha256`, `server` and literal `url`. Clear the label on edits. Only show a tier for `evidence.status == "matched"`. Show `relativeTo` as the reference organisation, not necessarily the operator. Preserve warnings. Hide attribution on missing, ambiguous or failed lookups. Discard reports older than 72 hours. The builder rejects feed data older than 72 hours and first/third-party readings older than 7 days. Never use attribution for approvals, credentials or runtime trust. Different headers can share a URL result but require independent configuration reviews.
+
+Run from the registry root with the same Python environment as the Pages workflow:
+
+```sh
+python Integrations/mcporigin.py .pages-state.json mcp-origin.json
+```

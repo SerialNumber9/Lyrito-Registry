@@ -2,7 +2,7 @@ name: Publish signed feed
 on:
   push:
     branches: [main]
-    paths: ['public/**', 'verify.py', 'sources.json', 'upstream.json', 'quarantine.json', 'Integrations/pages.py', 'Integrations/export.py', 'withdrawals.json', '.github/workflows/pages.yml']
+    paths: ['public/**', 'verify.py', 'sources.json', 'upstream.json', 'quarantine.json', 'Integrations/pages.py', 'Integrations/mcporigin.py', 'Integrations/export.py', 'withdrawals.json', '.github/workflows/pages.yml']
   schedule:
     - cron: '17 4 * * *'
   workflow_dispatch:
@@ -38,6 +38,15 @@ jobs:
         run: |
           python Integrations/pages.py .pages-state.json generated
           mv generated/opencode generated/skill public/
+      - name: Add optional MCPOrigin evidence from the verified catalog
+        if: steps.catalog.outcome == 'success'
+        continue-on-error: true
+        timeout-minutes: 2
+        env:
+          PYTHONPATH: ${{ github.workspace }}/app
+        run: |
+          python Integrations/mcporigin.py .pages-state.json generated/mcp-origin.json
+          mv generated/mcp-origin.json public/
       - uses: actions/upload-pages-artifact@v3
         with:
           path: public
