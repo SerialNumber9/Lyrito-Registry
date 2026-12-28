@@ -10,6 +10,8 @@
 
 [Use the catalog](#use-the-catalog) · [Get Lyrito](https://github.com/SerialNumber9/Lyrito/releases/latest) · [Report a tool issue](https://github.com/SerialNumber9/Lyrito-Registry/issues/new/choose) · [Report privately](https://github.com/SerialNumber9/Lyrito-Registry/security/advisories/new) · [Withdrawals](https://serialnumber9.github.io/Lyrito-Registry/)
 
+[Version review reports](https://serialnumber9.github.io/Lyrito-Registry/reports/) · [JSON](https://serialnumber9.github.io/Lyrito-Registry/reports/index.json)
+
 </div>
 
 This public catalog powers [Lyrito](https://github.com/SerialNumber9/Lyrito). We welcome third-party apps to use it as their own plugin catalog and display Lyrito’s source verification and static security audit results for each listed version.

@@ -43,6 +43,7 @@ class SyncTests(unittest.TestCase):
         reports = list((org / "reports").glob("*.md"))
         self.assertEqual(len(reports), 3)
         for report in reports:
+            self.assertIn("https://serialnumber9.github.io/Lyrito-Registry/reports/", report.read_text())
             self.assertIn(report.name, (org / "REVIEWS.md").read_text())
 
     def test_wrong_account(self):

@@ -1,5 +1,9 @@
 # 为 Eclipse AI Registry 准备 Skill、Plugin 和 MCP 审批草稿
 
+[版本审查报告](https://serialnumber9.github.io/Lyrito-Registry/reports/) · [JSON](https://serialnumber9.github.io/Lyrito-Registry/reports/index.json)
+
+以固定来源地址和完整包摘要匹配每个版本。生成的本地 `evidence.json` 包含 `reportUrl`，不向 Eclipse 审批文件写入未支持的字段。请核对页面状态与时间，历史报告不授予安装权限。
+
 [English](README.en.md) · [返回接入指南](../README.md)
 
 [首批 3 个 Skill 的静态审核报告](REVIEWS.md)由 Lyrito 出具，仅针对所列版本，不代表 Eclipse 官方批准。

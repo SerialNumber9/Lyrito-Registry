@@ -47,7 +47,9 @@ class AdapterTests(unittest.TestCase):
             org = output / "organization"
             self.assertEqual(json.loads((org / "organization.json").read_bytes())["id"], "lyrito")
             self.assertEqual(json.loads((org / "skills/io.github.acme--demo.json").read_bytes()), expected)
-            self.assertEqual(json.loads((output / "evidence.json").read_bytes()), evidence)
+            saved = json.loads((output / "evidence.json").read_bytes())
+            self.assertRegex(saved[0].pop("reportUrl"), r"^https://serialnumber9\.github\.io/Lyrito-Registry/reports/[a-f0-9]{64}/$")
+            self.assertEqual(saved, evidence)
             self.assertFalse((org / "evidence.json").exists())
             with self.assertRaises(FileExistsError):
                 stage(output, approvals, evidence)

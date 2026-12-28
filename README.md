@@ -12,6 +12,8 @@
 
 [接入目录](#接入目录) · [下载 Lyrito](https://github.com/SerialNumber9/Lyrito/releases/latest) · [反馈工具问题](https://github.com/SerialNumber9/Lyrito-Registry/issues/new/choose) · [私密报告漏洞](https://github.com/SerialNumber9/Lyrito-Registry/security/advisories/new) · [安全公告](https://serialnumber9.github.io/Lyrito-Registry/)
 
+[版本审查报告](https://serialnumber9.github.io/Lyrito-Registry/reports/) · [JSON](https://serialnumber9.github.io/Lyrito-Registry/reports/index.json)
+
 </div>
 
 [Lyrito 工具广场](https://github.com/SerialNumber9/Lyrito) 使用这份公开目录。我们也欢迎第三方应用将它用作自己的插件目录，在应用内展示 Lyrito 对每个收录版本的来源核验和静态安全审计结果。

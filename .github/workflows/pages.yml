@@ -2,7 +2,7 @@ name: Publish signed feed
 on:
   push:
     branches: [main]
-    paths: ['public/**', 'verify.py', 'sources.json', 'upstream.json', 'quarantine.json', 'Integrations/pages.py', 'Integrations/mcporigin.py', 'Integrations/export.py', 'withdrawals.json', '.github/workflows/pages.yml']
+    paths: ['public/**', 'verify.py', 'sources.json', 'upstream.json', 'quarantine.json', 'Integrations/pages.py', 'Integrations/report*.py', 'Integrations/reports.css', 'Integrations/eclipse-ai-registry/reviews.json', 'Integrations/mcporigin.py', 'Integrations/export.py', 'withdrawals.json', '.github/workflows/pages.yml']
   schedule:
     - cron: '17 4 * * *'
   workflow_dispatch:
@@ -16,6 +16,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          fetch-depth: 0
           persist-credentials: false
       - run: python3 -I verify.py
       - uses: actions/checkout@v4
@@ -38,6 +39,19 @@ jobs:
         run: |
           python Integrations/pages.py .pages-state.json generated
           mv generated/opencode generated/skill public/
+      - name: Build historical review pages without delaying emergency feed publication on errors
+        id: reports
+        continue-on-error: true
+        timeout-minutes: 8
+        env:
+          PYTHONPATH: ${{ github.workspace }}/app
+        run: |
+          result=0
+          python Integrations/reports.py .pages-state.json report-site || result=$?
+          if [[ "$result" == 0 || "$result" == 2 ]] && [[ -f report-site/index.html && -f report-site/style.css ]]; then
+            mv report-site public/reports
+          fi
+          exit "$result"
       - name: Add optional MCPOrigin evidence from the verified catalog
         if: steps.catalog.outcome == 'success'
         continue-on-error: true
@@ -52,6 +66,7 @@ jobs:
           path: public
     outputs:
       catalog: ${{ steps.catalog.outcome }}
+      reports: ${{ steps.reports.outcome }}
   deploy:
     needs: verify
     permissions:
@@ -62,5 +77,5 @@ jobs:
     steps:
       - uses: actions/deploy-pages@v4
       - name: Report catalog failure after publishing the withdrawal feed
-        if: needs.verify.outputs.catalog != 'success'
+        if: needs.verify.outputs.catalog != 'success' || needs.verify.outputs.reports != 'success'
         run: exit 1

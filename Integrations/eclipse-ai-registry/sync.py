@@ -34,6 +34,7 @@ def render(rows, tools, approvals, evidence, target):
 
 Lyrito static review | {row['date']} | PASS / S0-VERIFIED-CLEAN
 
+- [Public version report]({adapter.report_url(row['repo_url'], row['sha256'])})
 - [Pinned source]({row['repo_url']})
 - Owner ID {proof['owner_id']} | repository ID {proof['repository_id']}
 - License: {row['license']}

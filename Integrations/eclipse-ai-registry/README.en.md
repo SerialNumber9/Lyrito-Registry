@@ -1,5 +1,9 @@
 # Stage Skill, Plugin and MCP approvals for Eclipse AI Registry
 
+[Version review reports](https://serialnumber9.github.io/Lyrito-Registry/reports/) · [JSON](https://serialnumber9.github.io/Lyrito-Registry/reports/index.json)
+
+Match the pinned source and full package digest. Local `evidence.json` includes `reportUrl`. Eclipse approval files keep their existing schema. Check the status and timestamp before use. Historical reports grant no installation rights.
+
 [简体中文](README.md) · [Integration guide](../README.en.md)
 
 [Static reviews of the first three Skills](REVIEWS.md) cover the listed revisions only. These are Lyrito findings and do not imply Eclipse approval.

@@ -13,6 +13,7 @@ import tempfile
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from export import safe_path, verified_tools
+from report_link import report_url
 
 ORGANIZATION = {
     "id": "lyrito",
@@ -305,7 +306,9 @@ def stage(output, approvals, evidence):
         for (folder, filename), approval in approvals.items():
             (org / folder).mkdir(exist_ok=True)
             write_json(org / folder / filename, approval)
-        write_json(draft / "evidence.json", evidence)
+        write_json(draft / "evidence.json", [
+            {**row, "reportUrl": report_url(row["repo_url"], row["sha256"])} for row in evidence
+        ])
         draft.rename(output)
 
 
