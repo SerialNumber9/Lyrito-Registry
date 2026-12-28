@@ -2,6 +2,8 @@
 
 [简体中文](README.md) · [Registry overview](../README.en.md)
 
+[LangBot Skill preview and ZIP verification](langbot/README.en.md)
+
 ## Search in one command
 
 From the Registry root, pick **one** runtime. No SDK, login or network is needed for a local preview.

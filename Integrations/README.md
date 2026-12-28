@@ -2,6 +2,8 @@
 
 [English](README.en.md) · [返回 Registry](../README.md)
 
+[LangBot 技能安装预览与 ZIP 核验](langbot/README.md)
+
 ## 一条命令搜索
 
 在 Registry 根目录任选一条执行。本地预览无需登录、联网或安装 SDK。
