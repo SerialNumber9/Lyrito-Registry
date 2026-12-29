@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<title>MCP install preview · Lyrito Registry</title>
+<link rel="stylesheet" href="style.css">
+<script type="module" src="preview.mjs"></script>
+</head>
+<body>
+<header><a href="../reports/" class="brand"><svg viewBox="0 0 36 36" aria-hidden="true"><path d="M10 9 27 14 22 30 6 25Z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="27" cy="14" r="3"/><circle cx="22" cy="30" r="3"/><circle cx="6" cy="25" r="3"/><path d="M10 0 12 7 19 9 12 11 10 18 8 11 1 9 8 7Z"/></svg>Lyrito Registry</a><span>Read-only demo</span></header>
+<main>
+<h1>Before you connect</h1>
+<p>Check the package revision and the operator of the exact MCP endpoint.</p>
+<nav aria-label="MCP example"><a id="github" href="#github">GitHub MCP</a><a id="azure" href="#azure">Azure MCP</a></nav>
+<article>
+<div class="top">
+<div class="row"><h2 id="name">MCP install preview</h2><span id="kind"></span></div>
+<div class="endpoint"><div><small>Remote endpoint</small><code id="url"></code></div>
+<button id="change" type="button" aria-pressed="false">Simulate URL change</button></div>
+</div>
+<div id="results" aria-live="polite" aria-busy="true">
+<section><small>Lyrito Registry</small><h3>Configuration review</h3><strong id="review">Loading…</strong>
+<p id="scope"></p><dl id="package"></dl><a id="report" hidden>View version report ↗</a></section>
+<section><small>MCPOrigin</small><h3>Endpoint operator</h3><strong id="status">Loading…</strong>
+<p id="meaning"></p><dl id="origin"></dl><a id="lookup" hidden>Look up this URL ↗</a></section>
+</div>
+</article>
+<p class="note">This preview never installs software, contacts the MCP server or grants permissions. A static review cannot predict runtime behavior.</p>
+<noscript>Enable JavaScript to compare the two examples.</noscript>
+</main>
+<footer><a href="../mcp-origin.json">Operator snapshot · JSON</a><a href="https://mcporigin.dev/docs/">MCPOrigin · CC0 1.0</a><a href="https://github.com/SerialNumber9/Lyrito-Registry/tree/main/public/mcp-preview">Source ↗</a></footer>
+</body></html>

@@ -20,6 +20,8 @@ This public catalog powers [Lyrito](https://github.com/SerialNumber9/Lyrito). We
 
 Start with [one-command search](Integrations/README.en.md#search-in-one-command) or [batch verification](Integrations/README.en.md#verify-versions) for specific versions of Skills, plugins and MCP configurations. Export examples cover OpenCode and the experimental Open Design format.
 
+Try the install preview · [GitHub MCP](https://serialnumber9.github.io/Lyrito-Registry/mcp-preview/#github) · [Azure MCP](https://serialnumber9.github.io/Lyrito-Registry/mcp-preview/#azure)
+
 For remote MCP endpoints, see [MCPOrigin operator evidence](Integrations/README.en.md#mcporigin). It is separate from the signed configuration review.
 
 Use the [Python and Node.js SDKs](Integrations/README.en.md#install-the-sdk) for verified search and offline checks, or try the local [MCP Skills server](Integrations/mcp_skills.py) for document-only Skills.

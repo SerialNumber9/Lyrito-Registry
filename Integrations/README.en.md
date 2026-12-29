@@ -176,6 +176,10 @@ Set `LYRITO_TEST_SNAPSHOT` to the downloaded snapshot directory with the SDK ins
 
 ## MCPOrigin
 
+Try the install preview · [GitHub MCP](https://serialnumber9.github.io/Lyrito-Registry/mcp-preview/#github) · [Azure MCP](https://serialnumber9.github.io/Lyrito-Registry/mcp-preview/#azure)
+
+The demo reads same-site version reports and the latest operator snapshot. GitHub uses the configuration bundled in a plugin. Azure uses a standalone configuration. Select **Simulate URL change** to see both claims cleared. Observed uses `readAt`, while Feed generated uses `generatedAt`. A 404 means no data. The preview never installs or connects to either server.
+
 The Pages build writes an optional, **unsigned** `mcp-origin.json` next to the signed feed. It queries [MCPOrigin](https://mcporigin.dev/docs/) (CC0-1.0) once per allowlisted public URL in verified MCP configurations and bundled plugin `mcp.json` files. It never forwards configured headers, credentials or local settings. New endpoints need an explicit entry in `PUBLIC_ENDPOINTS`.
 
 Join `entries` to the current verified package by `sha256`, `server` and literal `url`. Clear the label on edits. Only show a tier for `evidence.status == "matched"`. Show `relativeTo` as the reference organisation, not necessarily the operator. Preserve warnings. Hide attribution on missing, ambiguous or failed lookups. Discard reports older than 72 hours. The builder rejects feed data older than 72 hours and first/third-party readings older than 7 days. Never use attribution for approvals, credentials or runtime trust. Different headers can share a URL result but require independent configuration reviews.

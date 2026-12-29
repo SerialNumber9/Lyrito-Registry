@@ -22,6 +22,8 @@
 
 从 [一条命令搜索](Integrations/README.md#一条命令搜索) 开始，或用 [批量核验](Integrations/README.md#核验指定版本) 为 Skill、Plugin 和 MCP 配置匹配指定版本的审查信息。另提供 OpenCode 与 Open Design 实验性格式的导出示例。
 
+试用安装预览 · [GitHub MCP](https://serialnumber9.github.io/Lyrito-Registry/mcp-preview/#github) · [Azure MCP](https://serialnumber9.github.io/Lyrito-Registry/mcp-preview/#azure)
+
 远程 MCP 可另查 [MCPOrigin 运营方信息](Integrations/README.md#mcporigin)，与签名目录中的配置审查分开展示。
 
 用 [Python 和 Node.js SDK](Integrations/README.md#安装-sdk) 搜索已核验的扩展，支持离线批量核验。也可通过本地 [MCP Skills 服务](Integrations/mcp_skills.py) 读取纯文档 Skill。
